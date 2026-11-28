@@ -2,6 +2,16 @@
 
 Design records for this repo, newest first. Each record is a `## ` title, then a line with the date and issue (`2026-10-22, #100`), then `Decided:`, `Why:` and `Gave up:` lines. At most 150 words per record; aim for under 100. CI checks this: `npm run check:design`.
 
+## Docs are reviewed when the code they describe changes
+
+2026-11-28, #221
+
+Decided: `docCurrencyPaths` may map code globs to the docs that describe them. A script, not a model, turns the diff into the doc list `reviewing-docs` reviews, and one glob rule, tested by one table, runs in both the hook and the check. A decision with no record is an architecture `blocker:`.
+
+Why: Docs were reviewed only when they changed, so code moved away from them unseen.
+
+Gave up: Agents matching globs by hand; `-like` wildcards in the map; a new docs check that repeated "Matches the code".
+
 ## Reviewers dig, and big files answer for themselves
 
 2026-11-27, #218, replacing part of #123

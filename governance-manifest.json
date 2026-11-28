@@ -364,6 +364,8 @@
     "scripts/check-buildlog-entry.js",
     "scripts/check-design-records-core.js",
     "scripts/check-design-records.js",
+    "scripts/check-doc-map-core.js",
+    "scripts/check-doc-map.js",
     "scripts/check-file-size-core.js",
     "scripts/check-file-size.js",
     "scripts/check-skills-core.js",
@@ -479,6 +481,8 @@
     "scripts/check-buildlog-entry.js": "content",
     "scripts/check-design-records-core.js": "content",
     "scripts/check-design-records.js": "content",
+    "scripts/check-doc-map-core.js": "content",
+    "scripts/check-doc-map.js": "content",
     "scripts/check-file-size-core.js": "content",
     "scripts/check-file-size.js": "content",
     "scripts/check-skills-core.js": "content",
@@ -539,7 +543,11 @@
     },
     {
       "name": "docCurrencyPaths",
-      "type": "array of strings"
+      "type": "array of strings, or object of glob to array of doc paths"
+    },
+    {
+      "name": "docMapComplete",
+      "type": "boolean"
     },
     {
       "name": "checkCommands",

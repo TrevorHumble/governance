@@ -54,6 +54,10 @@ jobs:
       # Checks the shape and length of each record in the design file.
       - name: Design records
         run: npm run check:design
+      # Runs node directly, as below. A map in docCurrencyPaths must name docs that exist, and with
+      # docMapComplete every tracked file the repo owns must match a glob.
+      - name: Doc map
+        run: node scripts/check-doc-map.js
       # Runs node directly: package.json never syncs to a child, the scripts do. A file the PR
       # grows past fileSize.limit in repo-profile.json fails unless fileSize.allowed records it.
       - name: File size check

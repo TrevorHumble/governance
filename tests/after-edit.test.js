@@ -1,6 +1,6 @@
 // tests/after-edit.test.js
 // Tests for .claude/hooks/after-edit.ps1: a PostToolUse note on Edit and Write, only for a path in
-// repo-profile.json's docCurrencyPaths.
+// repo-profile.json's docCurrencyPaths, as a list or as a map of glob to docs.
 'use strict';
 
 const { spawnSync } = require('child_process');
@@ -19,6 +19,11 @@ function noteFor(hook) {
   );
   return m[1].trim().replace(/\s*\r?\n\s*/g, ' ');
 }
+
+const { GLOB_CASES: CASES, BAD_MAPS } = require('./doc-map-glob-cases');
+
+const listNote = (rel) =>
+  noteFor('after-edit').replace('{path}', rel).replace('{docs}', 'the docs that describe it');
 
 let root;
 let other;
@@ -74,7 +79,7 @@ maybeDescribe('.claude/hooks/after-edit.ps1', () => {
     expect(JSON.parse(out)).toEqual({
       hookSpecificOutput: {
         hookEventName: 'PostToolUse',
-        additionalContext: noteFor('after-edit').replace('{path}', 'src/api.js'),
+        additionalContext: listNote('src/api.js'),
       },
     });
   });
@@ -110,9 +115,7 @@ maybeDescribe('.claude/hooks/after-edit.ps1', () => {
     const wt = path.join(root, 'worktrees', 'issue-99');
     fs.mkdirSync(path.join(wt, 'src'), { recursive: true });
     const hit = run(edit(path.join(wt, 'src', 'api.js'), { cwd: wt }));
-    expect(JSON.parse(hit).hookSpecificOutput.additionalContext).toBe(
-      noteFor('after-edit').replace('{path}', 'src/api.js')
-    );
+    expect(JSON.parse(hit).hookSpecificOutput.additionalContext).toBe(listNote('src/api.js'));
     expect(run(edit(path.join(wt, 'src', 'other.js'), { cwd: wt }))).toBe('');
     // Seen from the root, the same file is under worktrees/, which no entry names.
     expect(run(edit(path.join(wt, 'src', 'api.js')))).toBe('');
@@ -143,5 +146,53 @@ maybeDescribe('.claude/hooks/after-edit.ps1', () => {
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
+  });
+
+  describe('with a map of glob to docs', () => {
+    const context = (out) => JSON.parse(out).hookSpecificOutput.additionalContext;
+
+    it.each(CASES)('%s against %s is %s, as in check-doc-map-core.js', (entry, file, hit) => {
+      profile({ [entry]: ['docs/d.md'] });
+      const out = run(edit(path.join(root, ...file.split('/'))));
+      if (hit) expect(context(out)).toContain('`docs/d.md`');
+      else expect(out).toBe('');
+    });
+
+    it('names the docs of every glob the path matches, each once', () => {
+      profile({
+        'src/*.js': ['docs/a.md', 'docs/b.md'],
+        'src/api.js': ['docs/b.md'],
+        'lib/': ['x.md'],
+      });
+      expect(context(run(edit(path.join(root, 'src', 'api.js'))))).toBe(
+        noteFor('after-edit')
+          .replace('{path}', 'src/api.js')
+          .replace('{docs}', '`docs/a.md`, `docs/b.md`')
+      );
+    });
+
+    it('prints nothing for a miss, a hit mapped only to [], or an empty map', () => {
+      profile({ 'src/*.js': ['docs/a.md'] });
+      expect(run(edit(path.join(root, 'lib', 'a.js')))).toBe('');
+      profile({ 'src/*.js': [] });
+      expect(run(edit(path.join(root, 'src', 'a.js')))).toBe('');
+      profile({});
+      expect(run(edit(path.join(root, 'src', 'a.js')))).toBe('');
+      profile(null);
+      expect(run(edit(path.join(root, 'src', 'a.js')))).toBe('');
+    });
+
+    it.each(BAD_MAPS.map((m) => [JSON.stringify(m), m]))(
+      'prints nothing for %s, which check-doc-map-core.js fails',
+      (_, bad) => {
+        profile(bad);
+        expect(run(edit(path.join(root, 'src', 'a.js')))).toBe('');
+      }
+    );
+
+    it('names the docs of a hit when another glob maps to []', () => {
+      profile({ 'src/*.js': ['docs/a.md'], 'package-lock.json': [] });
+      expect(context(run(edit(path.join(root, 'src', 'a.js'))))).toContain('`docs/a.md`');
+    });
   });
 });

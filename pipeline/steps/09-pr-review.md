@@ -10,7 +10,7 @@ Seat every reviewer per `.claude/agents/orchestrator.md`. Run each specialist be
 - `reviewing-architecture`: every diff, on the built code, with the big-file list from `node scripts/check-file-size.js --worktree`.
 - `reviewing-security`: when a trigger in "Security review triggers" below is yes.
 - `reviewing-skills`: when a skill or agent file changes.
-- `reviewing-docs`: when docs change.
+- `reviewing-docs`: every diff, on the doc paths `node scripts/check-doc-map.js --worktree` prints (fix a FAIL first) and any changed docs; skipped with neither.
 - Every skill named in `lenses` (`repo-profile.json`).
 
 Fix each specialist finding. A specialist who raised a `blocker:` or `question:` re-checks the fix or answer, per `standards/reviewing.md` § "Re-check rounds"; otherwise each specialist reviews once.
