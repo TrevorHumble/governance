@@ -95,6 +95,19 @@ function isSharedPath(file, sharedPaths) {
 }
 
 /**
+ * In a child (`governanceHome` not `self`), whether a file is a shared one the parent owns and
+ * judges; in the parent, or with no shared paths, never.
+ * @param {{governanceHome?: string}} profile repo-profile.json
+ * @param {unknown} sharedPaths the manifest's sharedPaths
+ * @returns {(file: string) => boolean}
+ */
+function ownedElsewhere(profile, sharedPaths) {
+  return profile.governanceHome !== 'self' && Array.isArray(sharedPaths)
+    ? (file) => isSharedPath(file, sharedPaths)
+    : () => false;
+}
+
+/**
  * What a tree counts: every tracked `.md` that the manifest's shared paths cover, minus the
  * vendored root and the not-counted entries of the profile and of the manifest. Existence on disk
  * alone never counts.
@@ -458,6 +471,7 @@ module.exports = {
   guardFailures,
   isNotCounted,
   isSharedPath,
+  ownedElsewhere,
   isCap,
   failLine,
   ridesAlong,

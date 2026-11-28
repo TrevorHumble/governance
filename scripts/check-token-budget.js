@@ -44,6 +44,10 @@ const gitLines = (root, args) => git(root, args).split('\n').filter(Boolean);
 const changedFiles = (root, ref) =>
   gitLines(root, ['diff', '--name-only', '--no-renames', `${ref}...HEAD`]);
 
+// Untracked files a --worktree review counts as new, NUL-separated so any name survives.
+const untrackedFiles = (root) =>
+  git(root, ['ls-files', '--others', '--exclude-standard', '-z']).split('\0').filter(Boolean);
+
 function baseRef(argv, env) {
   const at = argv.findIndex((a) => a === '--base' || a.startsWith('--base='));
   if (at !== -1) {
@@ -287,6 +291,7 @@ module.exports = {
   baseRef,
   git,
   changedFiles,
+  untrackedFiles,
   manifestNotCountedOf,
   notCountedOf,
 };

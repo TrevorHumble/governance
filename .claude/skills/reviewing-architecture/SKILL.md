@@ -7,7 +7,7 @@ metadata:
 
 # Reviewing architecture
 
-Read `standards/reviewing.md` first. You get the plan at hand-off and the built code at PR review. Read `DESIGN.md`, and any archive `DESIGN.md` links to when the change touches older decisions. Undoing a recorded decision is a finding.
+Read `standards/reviewing.md` first. You get the plan at hand-off and the built code at PR review. Read `DESIGN.md`, and any archive `DESIGN.md` links to when the change touches older decisions.
 
 ## Checks
 
@@ -15,7 +15,7 @@ Read `standards/reviewing.md` first. You get the plan at hand-off and the built 
 2. **Layer fit.** Each layer holds one kind of work. A screen that reaches past the layer below is one violation; a rule in a layer with no rules of that kind, such as a business rule in a database view, is another. Name the layer and the work the layer holds.
 3. **Placement.** A new component that fits no layer is a `blocker:`; name the right layer.
 4. **Big files.** At hand-off, open each file the plan grows and judge from the plan whether the file passes `fileSize.limit` in `repo-profile.json`. At PR review, the briefing lists each grown file past the limit. For each file, propose a split, or the reason the file is one job; the author records the reason in `fileSize.allowed`.
-5. **Guarded decisions.** A `DESIGN.md` decision a check could guard, with no guarding check, is a `nitpick:` naming the check.
+5. **Recorded decisions.** A decision is a choice that gave up an alternative named in the plan or issue. Making or undoing one with no `DESIGN.md` record is a `blocker:` naming the choice and the later change that would undo it unseen. Skip this where the repo has no `DESIGN.md`, or at hand-off when a plan step writes the record. A decision a check could guard, with no guarding check, is a `nitpick:` naming the check.
 6. **Separable deferrals.** The criteria pass without the deferred work. A button that ships while the backing work is deferred does nothing visible to the user.
 
 Name each problem and the existing component the problem collides with. Do not write a revised plan; the author redesigns.

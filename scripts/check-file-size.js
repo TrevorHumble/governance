@@ -10,8 +10,8 @@
 const fs = require('fs');
 const path = require('path');
 const { run, countLines, failLine } = require('./check-file-size-core');
-const { isSharedPath } = require('./check-token-budget-core');
-const { baseRef, git } = require('./check-token-budget');
+const { ownedElsewhere } = require('./check-token-budget-core');
+const { baseRef, git, untrackedFiles } = require('./check-token-budget');
 
 const REPO_ROOT = path.join(__dirname, '..');
 
@@ -59,10 +59,7 @@ function main({ root = REPO_ROOT, argv = process.argv.slice(2), env = process.en
     if (argv.includes('--worktree')) {
       const from = git(root, ['merge-base', base, 'HEAD']).trim();
       changes = parseNumstat(git(root, ['diff', '--numstat', '-z', '--no-renames', from]));
-      const untracked = git(root, ['ls-files', '--others', '--exclude-standard', '-z'])
-        .split('\0')
-        .filter(Boolean);
-      for (const file of untracked) {
+      for (const file of untrackedFiles(root)) {
         const binary = isBinary(path.join(root, file));
         changes.push({ path: file, added: binary ? NaN : Infinity, deleted: binary ? NaN : 0 });
       }
@@ -79,11 +76,7 @@ function main({ root = REPO_ROOT, argv = process.argv.slice(2), env = process.en
   }
 
   // A child judges only its own files: shared files are judged, and allowed, in the parent.
-  const sharedPaths = readJson(root, 'governance-manifest.json').sharedPaths;
-  const ownedElsewhere =
-    profile.governanceHome !== 'self' && Array.isArray(sharedPaths)
-      ? (file) => isSharedPath(file, sharedPaths)
-      : () => false;
+  const isShared = ownedElsewhere(profile, readJson(root, 'governance-manifest.json').sharedPaths);
 
   const lineCount = (file) => {
     try {
@@ -93,7 +86,7 @@ function main({ root = REPO_ROOT, argv = process.argv.slice(2), env = process.en
     }
   };
   return run({
-    changes: changes.filter((c) => !ownedElsewhere(c.path)),
+    changes: changes.filter((c) => !isShared(c.path)),
     lineCount,
     fileSize: profile.fileSize,
   });

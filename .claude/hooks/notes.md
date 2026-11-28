@@ -18,7 +18,7 @@ The owner's answer stands. Before the next question, check the goals and standar
 
 ## after-edit
 
-You edited {path}, which docs describe. Check they still match the code.
+You edited {path}. Check {docs} still match the code.
 
 ## before-reply
 
