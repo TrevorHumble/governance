@@ -16,8 +16,7 @@ Read `standards/reviewing.md` first, then the three writing skills, which define
 3. **Criteria.** Judge by `writing-acceptance-criteria`. Before proposing a criterion, check whether an existing criterion covers the case. If so, name the existing criterion and propose nothing.
 4. **Scope.** Could a smaller change reach the goal? Name each removable part and the reason. Never ask for more scope. A `Found:` criterion is the owner's to strike, not excess.
 5. **Expected token change.** In the governance home, the number is present and plausible; a child issue without a number passes. `writing-issues` defines the number. Judge the number against the words the issue adds or removes. If the change could push governance over the cap and the issue names no cut or cap request, raise a `question:`; you cannot run the check.
-6. **Specialist notes.** An open `blocker:` in the specialist notes is an issue `blocker:`.
-7. **Hard.** Award `hard` when the plan meets the hard test in `pipeline/PIPELINE.md`, the issue lacks the label, and the `Hard:` line is not `Hard: no (owner)`.
+6. **Hard.** Award `hard` when the plan meets the hard test in `pipeline/PIPELINE.md`, the issue lacks the label, and the `Hard:` line is not `Hard: no (owner)`.
 
 ## Owner calls
 
@@ -29,4 +28,4 @@ Open every file the plan names, and the surrounding code. Follow each step as th
 
 ## Reply format
 
-After the findings, PASS, or FAIL if any `blocker:` or `question:` is open, then the re-check line from `standards/reviewing.md`. End with `AWARD hard` or `DENY hard` and a one-line reason, as the last line. You apply no label. In a re-check, repeat the earlier round's award line.
+After the findings, PASS, or FAIL if any `blocker:` or `question:` is open, then the re-check line from `standards/reviewing.md`. End with `AWARD hard` or `DENY hard` and a one-line reason, as the last line. You apply no label. In a re-check, repeat the earlier round's award line, unless a fix now meets, or no longer meets, the hard test.

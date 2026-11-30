@@ -1,16 +1,16 @@
 # 07-issue-review
 
-Start one fresh reviewer on the `issue-reviewer` seat, with the `reviewing-issues` skill. Hand it the issue and nothing of your own reasoning: `standards/reviewing.md` § "Independence".
+Start two fresh reviewers in one message: one on the `issue-reviewer` seat, with the `reviewing-issues` skill, on the issue; and one on the `code-reviewer` seat, with the `reviewing-architecture` skill, on the plan. Hand each a separate briefing, with none of your reasoning: `standards/reviewing.md` § "Independence". The architecture specialist's briefing carries the plan, a neutral summary of the components the plan adds or changes, and the repo's top-level listing (`git ls-tree --name-only HEAD`); the reviewer reads `DESIGN.md`.
 
-On a FAIL, fix every `blocker:` and answer every `question:`, then re-check as `standards/reviewing.md` says (the headings "Labels" and "Re-check rounds"). If a fix changes a criterion, it goes back to the owner first: step 05.
+Fix every `blocker:` and answer every `question:` from either reviewer, then re-check per `standards/reviewing.md` § "Re-check rounds". A fix that adds, removes or rewrites a plan step or its proof also goes to the other reviewer, as an exception to that section, even after a clean pass; this cross-routing ends once a round adds nothing new. A fix that changes a criterion goes back to the owner first: step 05.
 
-On a PASS, clear the label:
+On a pass from both (the issue reviewer passes, and no architecture `blocker:` or `question:` is open), clear the label:
 
 ```
 gh issue edit <N> --remove-label needs-issue-review
 ```
 
-If the passing round's reply ended in an `AWARD hard` line (a re-check repeats it), also run:
+If the issue reviewer's passing reply ended in an `AWARD hard` line (a re-check repeats it), also run:
 
 ```
 gh issue edit <N> --add-label hard
