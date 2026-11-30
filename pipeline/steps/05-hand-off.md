@@ -30,8 +30,6 @@ An approved cut or cap request becomes a Done-when line, so the request gets che
 
 ## Write, then send
 
-Run the architecture specialist (`reviewing-architecture`, on the `code-reviewer` seat) on every plan first. The briefing carries the plan, a neutral summary of the components the plan adds or changes, and the repo's top-level listing (`git ls-tree --name-only HEAD`). The specialist reads `DESIGN.md` directly. Put the specialist's notes in the body under "Specialist notes". Fix each `blocker:` there before writing the body.
-
 The run's issue exists from step 01. A placeholder gets the draft's title and body whole; a backlog issue retains the existing text, and you change only your lines (`github-write`):
 
 ```
@@ -56,4 +54,4 @@ If the owner asks for a change, edit the issue body and resend the whole message
 
 ## Criteria changed after approval
 
-If a criterion changes after the owner's approve, remove the label (`gh issue edit <N> --remove-label owner-approved`) and resend the whole message. The changed criteria then go to one reviewer on the `issue-reviewer` seat, which cannot start until the owner approves again.
+If a criterion changes after the owner's approve, remove `owner-approved` and resend the whole message; if step 07 already passed, also put `needs-issue-review` back. Both reviewers then re-check at step 07: the hook holds the issue reviewer until the owner approves again (`spawn-check`, `WHAT-IT-CHECKS.md`); the architecture reviewer waits only because this step's order puts it there.

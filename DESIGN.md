@@ -2,6 +2,16 @@
 
 Design records for this repo, newest first. Each record is a `## ` title, then a line with the date and issue (`2026-10-22, #100`), then `Decided:`, `Why:` and `Gave up:` lines. At most 150 words per record; aim for under 100. CI checks this: `npm run check:design`.
 
+## Architecture reviews the plan after the approve
+
+2026-11-29, #227
+
+Decided: The architecture specialist reviews the plan at step 07, started in the same message as the issue reviewer, after the owner's approve. A plan-changing fix from either reviewer goes to the other's re-check; a criterion-changing one goes back to the owner.
+
+Why: The owner, "The architecture review is running before the issue is approved, and that's dumb"; he shouldn't wait on a review of an unapproved plan, and the two reviews shouldn't run one after the other.
+
+Gave up: The review before the hand-off, which caught criterion changes before the approve; the issue reviewer's specialist-notes check.
+
 ## Docs are reviewed when the code they describe changes
 
 2026-11-28, #221
