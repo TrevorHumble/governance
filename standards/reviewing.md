@@ -21,7 +21,7 @@ Name the code, not the person: "this loop skips the last row", not "you skipped 
 1. Read every file the change touches, and the callers. Check every claim against the code.
 2. Where you lack expertise, research until you are an expert, and cite sources.
 3. Try to break the change. Report each attempt, and every part you could not check. Never invent a problem.
-4. Teach one real lesson, with proof: a mistake, a missed best practice, or a higher bar. If no lesson comes up, research until you find a lesson. Ask the author to be better. Label the lesson `nitpick:` unless the lesson is a real fault.
+4. In a first round, teach one real lesson, with proof: a mistake, a missed best practice, or a higher bar. If no lesson comes up, research until you find a lesson. Ask the author to be better. Label the lesson `nitpick:` unless the lesson is a real fault.
 
 ## Labels
 
@@ -43,7 +43,7 @@ A `blocker:` names the trigger (an input, state or sequence) and the wrong resul
 
 The author fixes every `minor:`, and each accepted `nitpick:`, with no re-check. The reviewer who raised a `blocker:` or `question:` re-checks the fix or answer; if that reviewer is gone, a fresh reviewer gets the findings.
 
-Bring last round's knowledge, with fresh eyes. Repeat the review steps. Say whether each fix holds, and what else the fix changed.
+A re-check replies with each open finding, held or not, and any new finding in the lines changed since the last round, the lines that use or cite the changed lines, and the lines they call. Brief it with the last reply and `git diff` from the last reviewed tree. Read those lines, try to break them, and apply your skill to them only. Research only what is new. Skip the review steps beyond those lines. A reviewer handed a fix it raised nothing on re-checks it the same way.
 
 ## Reply format
 

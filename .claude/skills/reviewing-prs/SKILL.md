@@ -41,4 +41,4 @@ Trace the changed code by hand with real inputs, including inputs no edge-case r
 
 ## Reply format
 
-Give the three lists before the findings.
+In a first round, give the three lists before the findings. A re-check lists, of the three, only the lines whose answer or evidence changed.
