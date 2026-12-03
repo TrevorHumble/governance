@@ -16,4 +16,4 @@ If the issue reviewer's passing reply ended in an `AWARD hard` line (a re-check 
 gh issue edit <N> --add-label hard
 ```
 
-This moves up only the agents you start from now on. The session's own seat stays.
+This moves up only the agents with a `hard` award that you start from now on. The session's own seat stays.

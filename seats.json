@@ -17,9 +17,15 @@
         "reviewing-architecture",
         "reviewing-design",
         "reviewing-security",
-        "reviewing-skills",
-        "reviewing-docs"
+        "reviewing-skills"
       ]
+    },
+    "docs-reviewer": {
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "effort": "medium",
+      "agent": "reviewer",
+      "skills": ["reviewing-docs"]
     },
     "referee": {
       "provider": "anthropic",

@@ -12,6 +12,7 @@ const { PS, launcherMissing, skipTitle } = require('./ps-launcher');
 const HOOKS = path.join(__dirname, '..', '.claude', 'hooks');
 const SCRIPT = path.join(HOOKS, 'spawn-check.ps1');
 const { SHIPPED_SEATS: REAL_SEATS } = require('./shipped-seats');
+const { CLAUDE_FAMILIES } = require('../scripts/check-seats-core');
 
 // A fixed seats file, so the cases do not move when the shipped seats change.
 const SEATS = {
@@ -112,6 +113,39 @@ maybeDescribe('.claude/hooks/spawn-check.ps1: a spawn that matches its seat', ()
     } finally {
       fs.rmSync(real, { recursive: true, force: true });
     }
+  });
+});
+
+// Docs review stays on its own seat on a hard run (#231). Families come from the shipped seats, so
+// the seat drill and any later seat swap need no change here.
+maybeDescribe('.claude/hooks/spawn-check.ps1: docs review on a hard run', () => {
+  const family = (seat) => seat.model.split('-')[1];
+  const docs = REAL_SEATS.roles['docs-reviewer'];
+  // The model docs review rode on a hard run before #231, else any other family.
+  const code = family(REAL_SEATS.awards.hard['code-reviewer'] ?? REAL_SEATS.roles['code-reviewer']);
+  const heavy = code !== family(docs) ? code : CLAUDE_FAMILIES.find((f) => f !== family(docs));
+  let real;
+
+  beforeEach(() => {
+    real = fs.mkdtempSync(path.join(os.tmpdir(), 'spawn-check-docs-'));
+    fs.writeFileSync(path.join(real, 'seats.json'), JSON.stringify(REAL_SEATS));
+    fs.mkdirSync(path.join(real, '.run_state'));
+    fs.writeFileSync(path.join(real, '.run_state', 'hard-77'), '');
+  });
+  afterEach(() => fs.rmSync(real, { recursive: true, force: true }));
+
+  it('allows the docs seat while the run is hard', () => {
+    const input = spawn('[docs-reviewer] review #77', family(docs), docs.effort, { cwd: real });
+    expect(run(input, { project: real })).toBeNull();
+  });
+
+  it('denies docs review on any model but its seat, naming the docs seat', () => {
+    const input = spawn('[docs-reviewer] review #77', heavy, docs.effort, { cwd: real });
+    const res = run(input, { project: real });
+    expect(res.permissionDecision).toBe('deny');
+    expect(res.permissionDecisionReason).toContain(
+      `The docs-reviewer seat is model ${family(docs)}, effort ${docs.effort}.`
+    );
   });
 });
 
