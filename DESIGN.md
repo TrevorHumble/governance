@@ -2,6 +2,16 @@
 
 Design records for this repo, newest first. Each record is a `## ` title, then a line with the date and issue (`2026-10-22, #100`), then `Decided:`, `Why:` and `Gave up:` lines. At most 150 words per record; aim for under 100. CI checks this: `npm run check:design`.
 
+## Docs review runs on its own lighter seat
+
+2026-12-02, #231, replacing part of #168 and #115
+
+Decided: `reviewing-docs` has its own `docs-reviewer` seat on Sonnet, with no `hard` award, so a hard run leaves docs review on Sonnet. Step 09 runs docs review on the same diffs as before. Before a second one-skill role joins `REQUIRED_ROLES`, weigh seats keyed per skill in `seats.json`.
+
+Why: The owner wants less reviewer spend during Flatland's refactor, and checking docs against code does not need Opus or Fable. He kept the trigger: "how do we know unless we review it?"
+
+Gave up: Docs review on the code seat, and its move up on hard runs.
+
 ## Re-checks verify fixes
 
 2026-12-02, #230, replacing part of #218
@@ -126,7 +136,7 @@ Gave up: The report's Decisions and Notes parts, and the "disagree" line.
 
 2026-11-02, #168
 
-Decided: `seats.json` has no orchestrator seat, and nothing checks the session's model. Any reviewer, the referee included, may share the session's model. The issue and code reviewers stay on Opus and move to Fable on a hard run; the referee keeps Fable and moves to Opus.
+Decided: `seats.json` has no orchestrator seat, and nothing checks the session's model. Any reviewer, the referee included, may share the session's model. The issue and code reviewers stay on Opus and move to Fable on a hard run (docs review has its own seat since #231); the referee keeps Fable and moves to Opus.
 
 Why: The owner chooses the session's model in the app and said "same models can now review themselves". A rule that blocked a review over it only stopped work.
 
@@ -216,7 +226,7 @@ Gave up: Building in place. The new rules took effect only as the swap landed.
 
 2026-10-22, #115
 
-Decided: Everyday runs use Sonnet 5.5; issue and code review stay on Opus. A `hard` label (the test is in `pipeline/PIPELINE.md`, "Before step 1") moves the orchestrator and implementer to Opus, reviewers to Fable, the referee to Sonnet at high. The orchestrator judges it at the start and asks the owner to run `/model`. (Since #155 only the reviewers move; see "The main session builds".)
+Decided: Everyday runs use Sonnet 5.5; issue and code review stay on Opus. A `hard` label (the test is in `pipeline/PIPELINE.md`, "Before step 1") moves the orchestrator and implementer to Opus, reviewers to Fable, the referee to Sonnet at high. The orchestrator judges it at the start and asks the owner to run `/model`. (Since #155 only reviewers move; since #231, not docs review.)
 
 Why: The owner was "hitting my limit much faster" and wanted it "significantly cheaper", with Sonnet the default about 70 percent of the time. He chose to ratchet up for hard problems, kept reviews on Opus, set three failures since two "isn't that uncommon", and wanted hard judged at the start, as issue review "is too late". Haiku lost to Sonnet (#98).
 

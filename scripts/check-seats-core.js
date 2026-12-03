@@ -6,9 +6,9 @@
 const { isDeepStrictEqual } = require('util');
 const { ridesAlong, isNotCounted } = require('./check-token-budget-core');
 
-const REQUIRED_ROLES = ['issue-reviewer', 'code-reviewer', 'referee'];
+const REQUIRED_ROLES = ['issue-reviewer', 'code-reviewer', 'docs-reviewer', 'referee'];
 const SEAT_FIELDS = ['provider', 'model', 'effort'];
-// The one award: it moves the seats up for hard work.
+// The one award: it moves up the seats it names, for hard work.
 const KNOWN_AWARDS = ['hard'];
 
 // Family words Claude Code's spawn call accepts as aliases. A fifth family needs a new alias from
@@ -336,6 +336,7 @@ function run(headSeats, base, refs) {
 
 module.exports = {
   REQUIRED_ROLES,
+  CLAUDE_FAMILIES,
   validateSeats,
   referenceProblems,
   modelIdProblems,
