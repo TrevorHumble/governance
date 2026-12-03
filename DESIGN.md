@@ -2,6 +2,16 @@
 
 Design records for this repo, newest first. Each record is a `## ` title, then a line with the date and issue (`2026-10-22, #100`), then `Decided:`, `Why:` and `Gave up:` lines. At most 150 words per record; aim for under 100. CI checks this: `npm run check:design`.
 
+## Re-checks verify fixes
+
+2026-12-02, #230, replacing part of #218
+
+Decided: Only a first-round review teaches a lesson. A re-check replies with each open finding, held or not, and any new finding in the lines changed since the last round, their users and their callees, with the reviewer's skill applied to those lines only. A PR re-check gives only the list lines whose answer or evidence changed.
+
+Why: Spend per issue rose from about 1-2% to 3-5% of the plan after #218, since every re-check repeated the whole review. A re-check still reads and tries to break every changed line, so #218's reason is still met. The owner: "What if we, on the first one, just make it do a lesson for the first review?"
+
+Gave up: A full review every round.
+
 ## Architecture reviews the plan after the approve
 
 2026-11-29, #227
