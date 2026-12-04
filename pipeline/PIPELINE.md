@@ -1,8 +1,18 @@
 # PIPELINE
 
-## Before step 1: is it hard?
+## Hard test
 
-Judge the goal first. It is hard if it is novel and deep (hard math or algorithms, no prior art to reuse), or something we can't get back (a loss outside git: user data, someone else's work, money, something public). Deleting what git holds is not that. It is also hard if the owner says so.
+A task is hard, and the reviewers run on the `hard` award in `seats.json`, when any condition below is true.
+
+- The task needs math past high school competition level, or a famously hard algorithm, such as two people editing one document at once.
+- A mistake risks a loss outside git, such as user data, someone else's work, money or a public post.
+- Your initial research leads you to suspect a risk that the scope of work is deeper and more pervasive than the issue suggests. Examples include, among others:
+   - a. A request that reaches into numerous features, like adding undo.
+   - b. A failure that comes and goes, like a login that fails once in fifty tries.
+   - c. A simple-sounding operation with many hidden edge cases, like welding overlapping curves.
+- The owner marks the task hard.
+
+Step 05 judges the research condition from what step 03 found.
 
 If it is hard, only reviewers with a `hard` award in `seats.json` move up, and your seat stays. `npm run check:seats` rejects an award for a role that is not a reviewer.
 

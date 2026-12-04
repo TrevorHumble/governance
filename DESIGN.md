@@ -2,6 +2,16 @@
 
 Design records for this repo, newest first. Each record is a `## ` title, then a line with the date and issue (`2026-10-22, #100`), then `Decided:`, `Why:` and `Gave up:` lines. At most 150 words per record; aim for under 100. CI checks this: `npm run check:design`.
 
+## The hard test follows where Opus falls short
+
+2026-12-04, #234, replacing part of #231, #168 and #115
+
+Decided: The hard test names hard math or algorithms, a loss outside git, suspected deeper scope from research, and the owner's say-so. Step 05 settles the research condition. A `steady-reviewer` seat on Opus, with no award, holds design, skill and security review.
+
+Why: Benchmarks (MathArena, Epoch AI, Vals, OWE-Bench) show Opus 5.5 matching Fable 5.2 on specified, checkable work. Opus is right fewer than 97 times in 100 on research math, hidden second problems and long open work. Fable's system card reports flagged security work handed to an older model, and Anthropic supports Opus 5.5 for source scanning.
+
+Gave up: "Novel and deep"; those three reviews moving up; seats keyed per skill, to keep roles the unit; moving a child's lens off `code-reviewer`, as a lens is closest to PR review.
+
 ## Docs review runs on its own lighter seat
 
 2026-12-02, #231, replacing part of #168 and #115
@@ -136,7 +146,7 @@ Gave up: The report's Decisions and Notes parts, and the "disagree" line.
 
 2026-11-02, #168
 
-Decided: `seats.json` has no orchestrator seat, and nothing checks the session's model. Any reviewer, the referee included, may share the session's model. The issue and code reviewers stay on Opus and move to Fable on a hard run (docs review has its own seat since #231); the referee keeps Fable and moves to Opus.
+Decided: `seats.json` has no orchestrator seat, and nothing checks the session's model. Any reviewer, the referee included, may share the session's model. The issue and code reviewers stay on Opus and move to Fable on a hard run (docs review has its own seat since #231; design, skill and security review since #234); the referee keeps Fable and moves to Opus.
 
 Why: The owner chooses the session's model in the app and said "same models can now review themselves". A rule that blocked a review over it only stopped work.
 
@@ -226,7 +236,7 @@ Gave up: Building in place. The new rules took effect only as the swap landed.
 
 2026-10-22, #115
 
-Decided: Everyday runs use Sonnet 5.5; issue and code review stay on Opus. A `hard` label (the test is in `pipeline/PIPELINE.md`, "Before step 1") moves the orchestrator and implementer to Opus, reviewers to Fable, the referee to Sonnet at high. The orchestrator judges it at the start and asks the owner to run `/model`. (Since #155 only reviewers move; since #231, not docs review.)
+Decided: Everyday runs use Sonnet 5.5; issue and code review stay on Opus. A `hard` label (the test is in `pipeline/PIPELINE.md`, "Hard test") moves the orchestrator and implementer to Opus, reviewers to Fable, the referee to Sonnet at high. The orchestrator judges it at the start and asks the owner to run `/model`. (Since #155 only reviewers move, not those #231 and #234 seat.)
 
 Why: The owner was "hitting my limit much faster" and wanted it "significantly cheaper", with Sonnet the default about 70 percent of the time. He chose to ratchet up for hard problems, kept reviews on Opus, set three failures since two "isn't that uncommon", and wanted hard judged at the start, as issue review "is too late". Haiku lost to Sonnet (#98).
 

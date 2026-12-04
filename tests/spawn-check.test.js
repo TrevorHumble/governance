@@ -116,37 +116,56 @@ maybeDescribe('.claude/hooks/spawn-check.ps1: a spawn that matches its seat', ()
   });
 });
 
-// Docs review stays on its own seat on a hard run (#231). Families come from the shipped seats, so
-// the seat drill and any later seat swap need no change here.
-maybeDescribe('.claude/hooks/spawn-check.ps1: docs review on a hard run', () => {
-  const family = (seat) => seat.model.split('-')[1];
-  const docs = REAL_SEATS.roles['docs-reviewer'];
-  // The model docs review rode on a hard run before #231, else any other family.
-  const code = family(REAL_SEATS.awards.hard['code-reviewer'] ?? REAL_SEATS.roles['code-reviewer']);
-  const heavy = code !== family(docs) ? code : CLAUDE_FAMILIES.find((f) => f !== family(docs));
-  let real;
-
-  beforeEach(() => {
-    real = fs.mkdtempSync(path.join(os.tmpdir(), 'spawn-check-docs-'));
-    fs.writeFileSync(path.join(real, 'seats.json'), JSON.stringify(REAL_SEATS));
-    fs.mkdirSync(path.join(real, '.run_state'));
-    fs.writeFileSync(path.join(real, '.run_state', 'hard-77'), '');
-  });
-  afterEach(() => fs.rmSync(real, { recursive: true, force: true }));
-
-  it('allows the docs seat while the run is hard', () => {
-    const input = spawn('[docs-reviewer] review #77', family(docs), docs.effort, { cwd: real });
-    expect(run(input, { project: real })).toBeNull();
-  });
-
-  it('denies docs review on any model but its seat, naming the docs seat', () => {
-    const input = spawn('[docs-reviewer] review #77', heavy, docs.effort, { cwd: real });
-    const res = run(input, { project: real });
-    expect(res.permissionDecision).toBe('deny');
-    expect(res.permissionDecisionReason).toContain(
-      `The docs-reviewer seat is model ${family(docs)}, effort ${docs.effort}.`
+// Every reviewer seat with no hard award stays on its seat on a hard run (#231 docs, #234 design,
+// skill and security). Roles and families come from the shipped seats, so the seat drill and any
+// later seat swap need no change here.
+const NO_AWARD = Object.keys(REAL_SEATS.roles).filter(
+  (r) => REAL_SEATS.roles[r].agent === 'reviewer' && !(r in REAL_SEATS.awards.hard)
+);
+for (const role of NO_AWARD) {
+  maybeDescribe(`.claude/hooks/spawn-check.ps1: ${role} on a hard run`, () => {
+    const family = (seat) => seat.model.split('-')[1];
+    const own = REAL_SEATS.roles[role];
+    // The model these reviews rode on a hard run before their own seat, else any other family.
+    const code = family(
+      REAL_SEATS.awards.hard['code-reviewer'] ?? REAL_SEATS.roles['code-reviewer']
     );
+    const heavy = code !== family(own) ? code : CLAUDE_FAMILIES.find((f) => f !== family(own));
+    let real;
+
+    beforeEach(() => {
+      real = fs.mkdtempSync(path.join(os.tmpdir(), `spawn-check-${role}-`));
+      fs.writeFileSync(path.join(real, 'seats.json'), JSON.stringify(REAL_SEATS));
+      fs.mkdirSync(path.join(real, '.run_state'));
+      fs.writeFileSync(path.join(real, '.run_state', 'hard-77'), '');
+    });
+    afterEach(() => fs.rmSync(real, { recursive: true, force: true }));
+
+    it(`allows the ${role} seat while the run is hard`, () => {
+      const input = spawn(`[${role}] review #77`, family(own), own.effort, { cwd: real });
+      expect(run(input, { project: real })).toBeNull();
+    });
+
+    it(`denies ${role} on any model but its seat, naming the seat`, () => {
+      const input = spawn(`[${role}] review #77`, heavy, own.effort, { cwd: real });
+      const res = run(input, { project: real });
+      expect(res.permissionDecision).toBe('deny');
+      expect(res.permissionDecisionReason).toContain(
+        `The ${role} seat is model ${family(own)}, effort ${own.effort}.`
+      );
+    });
+
+    it(`denies a hard tag on ${role}, even on its own seat`, () => {
+      const input = spawn(`[${role} hard] review #77`, family(own), own.effort, { cwd: real });
+      const res = run(input, { project: real });
+      expect(res.permissionDecision).toBe('deny');
+      expect(res.permissionDecisionReason).toContain(`'${role} hard' is not a seat`);
+    });
   });
+}
+
+it('finds the docs and steady seats among the seats with no award', () => {
+  expect(NO_AWARD).toEqual(expect.arrayContaining(['docs-reviewer', 'steady-reviewer']));
 });
 
 maybeDescribe('.claude/hooks/spawn-check.ps1: a spawn that differs from its seat', () => {

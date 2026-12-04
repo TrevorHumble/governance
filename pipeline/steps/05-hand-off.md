@@ -20,7 +20,7 @@ The first line must start `#<N> Title:` (or `owner/name#<N> Title:` for an issue
 
 Write for the owner calls listed in `writing-acceptance-criteria` under "Whose call". Leave out implementation detail; the models decide implementation, and the owner needs none of the detail. A criterion starting `Found:` (`writing-issues`) retains the `Found:` prefix in the message, so the owner sees the criterion was not an owner request.
 
-Judge `Hard:` by `pipeline/PIPELINE.md`, "Before step 1"; the owner's reply settles the call.
+Judge `Hard:` by `pipeline/PIPELINE.md`, "Hard test"; the owner's reply settles the call.
 
 ## Token change
 

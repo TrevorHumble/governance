@@ -19,7 +19,7 @@ Name the code, not the person: "this loop skips the last row", not "you skipped 
 ## Review steps
 
 1. Read every file the change touches, and the callers. Check every claim against the code.
-2. Where you lack expertise, research until you are an expert, and cite sources.
+2. Where you lack expertise, research until you are an expert, and cite sources. Check versions, APIs and prices at the source, never from memory.
 3. Try to break the change. Report each attempt, and every part you could not check. Never invent a problem.
 4. In a first round, teach one real lesson, with proof: a mistake, a missed best practice, or a higher bar. If no lesson comes up, research until you find a lesson. Ask the author to be better. Label the lesson `nitpick:` unless the lesson is a real fault.
 
