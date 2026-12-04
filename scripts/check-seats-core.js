@@ -6,7 +6,13 @@
 const { isDeepStrictEqual } = require('util');
 const { ridesAlong, isNotCounted } = require('./check-token-budget-core');
 
-const REQUIRED_ROLES = ['issue-reviewer', 'code-reviewer', 'docs-reviewer', 'referee'];
+const REQUIRED_ROLES = [
+  'issue-reviewer',
+  'code-reviewer',
+  'docs-reviewer',
+  'steady-reviewer',
+  'referee',
+];
 const SEAT_FIELDS = ['provider', 'model', 'effort'];
 // The one award: it moves up the seats it names, for hard work.
 const KNOWN_AWARDS = ['hard'];

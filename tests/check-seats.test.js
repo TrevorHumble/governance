@@ -30,11 +30,15 @@ function valid() {
       }),
       'code-reviewer': seat('claude-opus-5-5', 'medium', {
         agent: 'reviewer',
-        skills: ['reviewing-prs', 'reviewing-design'],
+        skills: ['reviewing-prs', 'reviewing-architecture'],
       }),
       'docs-reviewer': seat('claude-sonnet-5-5', 'medium', {
         agent: 'reviewer',
         skills: ['reviewing-docs'],
+      }),
+      'steady-reviewer': seat('claude-opus-5-5', 'medium', {
+        agent: 'reviewer',
+        skills: ['reviewing-design'],
       }),
       referee: seat('claude-fable-5-1', 'medium', { agent: 'reviewer', skills: ['refereeing'] }),
     },
@@ -82,13 +86,24 @@ describe('a valid file', () => {
 });
 
 describe('required roles', () => {
-  it('names every one of the four', () => {
-    expect(REQUIRED_ROLES).toEqual(['issue-reviewer', 'code-reviewer', 'docs-reviewer', 'referee']);
+  it('names every one of the five', () => {
+    expect(REQUIRED_ROLES).toEqual([
+      'issue-reviewer',
+      'code-reviewer',
+      'docs-reviewer',
+      'steady-reviewer',
+      'referee',
+    ]);
   });
 
   it('fails a seats file with no docs seat, and names it', () => {
     const p = problems((s) => delete s.roles['docs-reviewer']);
     expect(p).toEqual(['required role "docs-reviewer" has no seat']);
+  });
+
+  it('fails a seats file with no steady seat, and names it', () => {
+    const p = problems((s) => delete s.roles['steady-reviewer']);
+    expect(p).toEqual(['required role "steady-reviewer" has no seat']);
   });
 
   it('fails a missing role and names it', () => {
@@ -305,6 +320,7 @@ const TRACKED = [
   '.claude/agents/reviewer.md',
   '.claude/skills/reviewing-issues/SKILL.md',
   '.claude/skills/reviewing-prs/SKILL.md',
+  '.claude/skills/reviewing-architecture/SKILL.md',
   '.claude/skills/reviewing-design/SKILL.md',
   '.claude/skills/reviewing-docs/SKILL.md',
   '.claude/skills/refereeing/SKILL.md',
@@ -592,7 +608,7 @@ describe('run output', () => {
   it('prints ok and exits 0 for a valid file with no base', () => {
     const r = run(valid());
     expect(r.exitCode).toBe(0);
-    expect(r.lines).toEqual(['check-seats: ok, 4 roles and 1 award(s) hold every rule']);
+    expect(r.lines).toEqual(['check-seats: ok, 5 roles and 1 award(s) hold every rule']);
   });
 
   it('prints each failure and exits 1', () => {
@@ -605,7 +621,7 @@ describe('run output', () => {
     const r = runBase(base((s) => (s.roles['issue-reviewer'].model = 'claude-sonnet-5-6')));
     expect(r.exitCode).toBe(0);
     expect(r.lines).toEqual([
-      'check-seats: ok, 4 roles and 1 award(s) hold every rule',
+      'check-seats: ok, 5 roles and 1 award(s) hold every rule',
       'check-seats: configuration lane (model swap) against origin/v2: only provider, model, and effort values change',
       '  Seat            Field  Before           After',
       '  issue-reviewer  model  claude-opus-5-5  claude-sonnet-5-6',
@@ -815,7 +831,7 @@ describe('the CLI on temp git repos', () => {
   it('validates only, with no verdict, when no base applies (a push)', () => {
     const r = main({ root: dir, argv: [], env: { GITHUB_EVENT_NAME: 'push' } });
     expect(r).toEqual({
-      lines: ['check-seats: ok, 4 roles and 1 award(s) hold every rule'],
+      lines: ['check-seats: ok, 5 roles and 1 award(s) hold every rule'],
       exitCode: 0,
     });
   });
@@ -927,25 +943,28 @@ describe('the shipped seats.json', () => {
         .filter((f) => f && isSharedPath(f, manifest.sharedPaths))
         .map((f) => ({ path: f, text: fs.readFileSync(path.join(root, f), 'utf8') })),
     });
-    expect(r.lines).toEqual(['check-seats: ok, 4 roles and 1 award(s) hold every rule']);
+    expect(r.lines).toEqual(['check-seats: ok, 5 roles and 1 award(s) hold every rule']);
   });
 
-  it('lists the reviewing skills under the code and docs reviewers, the others under their roles', () => {
+  it('lists the reviewing skills under the code, docs and steady reviewers, the others under their roles', () => {
     expect(shipped.roles['code-reviewer'].skills).toEqual([
       'reviewing-prs',
       'reviewing-architecture',
-      'reviewing-design',
-      'reviewing-security',
-      'reviewing-skills',
     ]);
     expect(shipped.roles['docs-reviewer'].skills).toEqual(['reviewing-docs']);
+    expect(shipped.roles['steady-reviewer'].skills).toEqual([
+      'reviewing-design',
+      'reviewing-skills',
+      'reviewing-security',
+    ]);
     expect(shipped.roles['issue-reviewer'].skills).toEqual(['reviewing-issues']);
     expect(shipped.roles.referee.skills).toEqual(['refereeing']);
     expect(shipped.roles.orchestrator).toBeUndefined();
   });
 
-  it('keeps docs review on its own seat on a hard run', () => {
+  it('keeps docs, design, skill and security review on their own seats on a hard run', () => {
     expect(Object.keys(shipped.awards.hard)).not.toContain('docs-reviewer');
+    expect(Object.keys(shipped.awards.hard)).not.toContain('steady-reviewer');
   });
 
   it('is wired as an npm script, a checkCommand, and shared scripts', () => {
