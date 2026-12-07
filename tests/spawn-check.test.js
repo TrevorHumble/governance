@@ -35,11 +35,15 @@ beforeAll(() => {
   root = fs.mkdtempSync(path.join(os.tmpdir(), 'spawn-check-'));
   fs.writeFileSync(path.join(root, 'seats.json'), JSON.stringify(SEATS));
   fs.mkdirSync(path.join(root, '.run_state'));
+  // An origin, so a bare #N has a repo, and a gh that finds no labels unless a case swaps it.
+  spawnSync('git', ['init', '-q', root]);
+  spawnSync('git', ['-C', root, 'remote', 'add', 'origin', 'https://github.com/o/r.git']);
+  fs.writeFileSync(DEFAULT_GH(), 'exit 0\n');
 });
 
 afterAll(() => fs.rmSync(root, { recursive: true, force: true }));
 
-const marker = (n = 42) => path.join(root, '.run_state', `hard-${n}`);
+const DEFAULT_GH = () => path.join(root, 'gh-none.ps1');
 afterEach(() => {
   for (const f of fs.readdirSync(path.join(root, '.run_state'))) {
     fs.rmSync(path.join(root, '.run_state', f), { recursive: true, force: true });
@@ -51,6 +55,7 @@ function run(input, { env = true, project = root, script = SCRIPT } = {}) {
   const childEnv = { ...process.env };
   delete childEnv.CLAUDE_PROJECT_DIR;
   if (env) childEnv.CLAUDE_PROJECT_DIR = project;
+  childEnv.GOVERNANCE_GH = process.env.GOVERNANCE_GH || DEFAULT_GH();
   const r = spawnSync(PS, ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', script], {
     input: typeof input === 'string' ? input : JSON.stringify(input),
     encoding: 'utf8',
@@ -84,12 +89,12 @@ const maybeDescribe = launcherMissing
 maybeDescribe('.claude/hooks/spawn-check.ps1: a spawn that matches its seat', () => {
   it('prints nothing for a match, with a trailing description', () => {
     expect(run(spawn('[orchestrator] build #99', 'sonnet', 'medium'))).toBeNull();
-    expect(run(spawn('[code-reviewer] review the PR', 'opus', 'medium'))).toBeNull();
+    expect(run(spawn('[code-reviewer] review the PR #0', 'opus', 'medium'))).toBeNull();
     expect(run(spawn('[referee] decide', 'fable', 'medium'))).toBeNull();
   });
 
   it('accepts the hard award values for a hard tag', () => {
-    expect(run(spawn('[code-reviewer hard] review', 'fable', 'medium'))).toBeNull();
+    expect(run(spawn('[code-reviewer hard] review #0', 'fable', 'medium'))).toBeNull();
   });
 
   it('accepts the effort as an object with a level, and a full model ID', () => {
@@ -104,11 +109,11 @@ maybeDescribe('.claude/hooks/spawn-check.ps1: a spawn that matches its seat', ()
       fs.writeFileSync(path.join(real, 'seats.json'), JSON.stringify(REAL_SEATS));
       for (const [name, seat] of Object.entries(REAL_SEATS.roles)) {
         const alias = seat.model.split('-')[1];
-        expect(run(spawn(`[${name}] x`, alias, seat.effort), { project: real })).toBeNull();
+        expect(run(spawn(`[${name}] x #0`, alias, seat.effort), { project: real })).toBeNull();
       }
       for (const [name, seat] of Object.entries(REAL_SEATS.awards.hard)) {
         const alias = seat.model.split('-')[1];
-        expect(run(spawn(`[${name} hard] x`, alias, seat.effort), { project: real })).toBeNull();
+        expect(run(spawn(`[${name} hard] x #0`, alias, seat.effort), { project: real })).toBeNull();
       }
     } finally {
       fs.rmSync(real, { recursive: true, force: true });
@@ -136,8 +141,6 @@ for (const role of NO_AWARD) {
     beforeEach(() => {
       real = fs.mkdtempSync(path.join(os.tmpdir(), `spawn-check-${role}-`));
       fs.writeFileSync(path.join(real, 'seats.json'), JSON.stringify(REAL_SEATS));
-      fs.mkdirSync(path.join(real, '.run_state'));
-      fs.writeFileSync(path.join(real, '.run_state', 'hard-77'), '');
     });
     afterEach(() => fs.rmSync(real, { recursive: true, force: true }));
 
@@ -194,7 +197,7 @@ maybeDescribe('.claude/hooks/spawn-check.ps1: a spawn that differs from its seat
   });
 
   it('denies the default seat values on a hard tag, naming the hard seat', () => {
-    const res = run(spawn('[code-reviewer hard] review', 'sonnet', 'medium'));
+    const res = run(spawn('[code-reviewer hard] review #0', 'sonnet', 'medium'));
     expect(res.permissionDecision).toBe('deny');
     expect(res.permissionDecisionReason).toContain(
       'The code-reviewer hard seat is model fable, effort medium.'
@@ -250,7 +253,7 @@ maybeDescribe('.claude/hooks/spawn-check.ps1: reviewers spawn in the foreground'
   };
 
   it('denies a reviewer role without run_in_background, and says several still run in parallel', () => {
-    const res = run(noFlag('[code-reviewer] review', 'opus', 'medium'));
+    const res = run(noFlag('[code-reviewer] review #0', 'opus', 'medium'));
     expect(res.permissionDecision).toBe('deny');
     expect(res.permissionDecisionReason).toContain('run_in_background false');
     expect(res.permissionDecisionReason).toContain('still run in parallel');
@@ -263,7 +266,7 @@ maybeDescribe('.claude/hooks/spawn-check.ps1: reviewers spawn in the foreground'
 
   it('denies a hard-tagged reviewer in the background too', () => {
     const input = spawn(
-      '[code-reviewer hard] review',
+      '[code-reviewer hard] review #0',
       'fable',
       'medium',
       {},
@@ -321,79 +324,147 @@ maybeDescribe('.claude/hooks/spawn-check.ps1: a reviewer on the session model', 
 
   it('allows a reviewer whose seat model is the one the session runs on', () => {
     expect(
-      run(withTranscript([turn('claude-opus-5-5')], '[code-reviewer] review', 'opus', 'medium'))
+      run(withTranscript([turn('claude-opus-5-5')], '[code-reviewer] review #0', 'opus', 'medium'))
     ).toBeNull();
     expect(
       run(
-        withTranscript([turn('claude-fable-5-1')], '[code-reviewer hard] review', 'fable', 'medium')
+        withTranscript(
+          [turn('claude-fable-5-1')],
+          '[code-reviewer hard] review #0',
+          'fable',
+          'medium'
+        )
       )
     ).toBeNull();
   });
 });
 
-maybeDescribe('.claude/hooks/spawn-check.ps1: the hard run marker', () => {
-  beforeEach(() => fs.writeFileSync(marker(), ''));
+maybeDescribe('.claude/hooks/spawn-check.ps1: the hard label', () => {
+  const stubWith = (body) => {
+    const stub = path.join(root, 'gh-label.ps1');
+    fs.writeFileSync(stub, body);
+    process.env.GOVERNANCE_GH = stub;
+  };
+  // A gh that answers 'hard' for the issues listed, nothing for any other, and logs each call.
+  const log = () => path.join(root, 'gh-calls.txt');
+  const hardFor = (...issues) =>
+    stubWith(
+      `Add-Content -LiteralPath '${log()}' -Value ($args -join ' ')\n` +
+        issues
+          .map(
+            (i) => `if (($args -join ' ') -ceq 'api repos/${i} --jq .labels[].name') { 'hard' }\n`
+          )
+          .join('') +
+        'exit 0\n'
+    );
+  const calls = () =>
+    fs.existsSync(log()) ? fs.readFileSync(log(), 'utf8').trim().split(/\r?\n/) : [];
+  afterEach(() => {
+    delete process.env.GOVERNANCE_GH;
+    fs.rmSync(log(), { force: true });
+  });
 
-  it("denies a tag without hard on the hard run's own issue", () => {
+  it('denies an untagged spawn naming an issue labeled hard, reading it from the origin repo', () => {
+    hardFor('o/r/issues/42');
     const res = run(spawn('[code-reviewer] review #42', 'opus', 'medium'));
     expect(res.permissionDecision).toBe('deny');
-    expect(res.permissionDecisionReason).toContain('Run #42 is hard. Tag it [code-reviewer hard].');
+    expect(res.permissionDecisionReason).toContain(
+      'Issue #42 is labeled hard. Tag it [code-reviewer hard].'
+    );
+    expect(calls()).toEqual(['api repos/o/r/issues/42 --jq .labels[].name']);
   });
 
-  it('matches the number with leading zeros or an owner/name prefix', () => {
-    expect(run(spawn('[code-reviewer] review #042', 'opus', 'medium')).permissionDecision).toBe(
-      'deny'
-    );
-    expect(run(spawn('[code-reviewer] review o/r#42', 'opus', 'medium')).permissionDecision).toBe(
-      'deny'
-    );
-  });
-
-  it("lets another run's untagged spawn through on its normal seat", () => {
+  it('lets an untagged spawn through when its issue has no hard label', () => {
+    hardFor('o/r/issues/42');
     expect(run(spawn('[code-reviewer] review #7', 'opus', 'medium'))).toBeNull();
   });
 
-  it('lets a spawn with no issue of its own through when it names #0', () => {
-    expect(run(spawn('[code-reviewer] skill pass #0', 'opus', 'medium'))).toBeNull();
+  it('reads owner/name#N in its own repo, and #042 as #42', () => {
+    hardFor('x/y/issues/7', 'o/r/issues/42');
+    expect(
+      run(spawn('[code-reviewer] review x/y#7', 'opus', 'medium')).permissionDecisionReason
+    ).toContain('Issue x/y#7 is labeled hard.');
+    expect(run(spawn('[code-reviewer] review #042', 'opus', 'medium')).permissionDecision).toBe(
+      'deny'
+    );
   });
 
-  it('denies an untagged spawn that names no single issue while a run is hard', () => {
-    for (const d of ['[code-reviewer] review', '[code-reviewer] after #7, review #42']) {
-      const res = run(spawn(d, 'opus', 'medium'));
+  it('moves up a spawn naming a PR and a hard issue', () => {
+    hardFor('o/r/issues/42');
+    expect(run(spawn('[code-reviewer] PR #240 for #42', 'opus', 'medium')).permissionDecision).toBe(
+      'deny'
+    );
+  });
+
+  it('never reads #0, so a spawn with no issue of its own passes even when gh fails', () => {
+    stubWith(`Add-Content -LiteralPath '${log()}' -Value 'called'\nexit 1\n`);
+    expect(run(spawn('[code-reviewer] skill pass #0', 'opus', 'medium'))).toBeNull();
+    expect(calls()).toEqual([]);
+  });
+
+  it('denies an award role that names no issue, tagged or not', () => {
+    for (const [d, m] of [
+      ['[code-reviewer] review', 'opus'],
+      ['[code-reviewer hard] review', 'fable'],
+    ]) {
+      const res = run(spawn(d, m, 'medium'));
       expect(res.permissionDecision).toBe('deny');
-      expect(res.permissionDecisionReason).toContain('#0 if none');
+      expect(res.permissionDecisionReason).toContain('#0 if it has none');
     }
   });
 
-  it('allows the hard tag with the award values', () => {
+  it('makes no read for a hard-tagged spawn', () => {
+    stubWith(`Add-Content -LiteralPath '${log()}' -Value 'called'\nexit 1\n`);
     expect(run(spawn('[code-reviewer hard] review #42', 'fable', 'medium'))).toBeNull();
+    expect(calls()).toEqual([]);
   });
 
-  it('leaves a role the award does not cover on its default seat', () => {
+  it('denies an untagged spawn when a read fails, even if another issue read clean', () => {
+    stubWith("if (($args -join ' ') -like '*issues/7 *') { exit 1 }\nexit 0\n");
+    for (const d of ['[code-reviewer] review #7', '[code-reviewer] PR #42 for #7']) {
+      const res = run(spawn(d, 'opus', 'medium'));
+      expect(res.permissionDecision).toBe('deny');
+      expect(res.permissionDecisionReason).toContain(
+        'could not be read. Drop any #N that is not an issue and try again'
+      );
+    }
+  });
+
+  it('denies an untagged spawn when gh cannot start', () => {
+    process.env.GOVERNANCE_GH = path.join(root, 'no-such-gh.exe');
+    const res = run(spawn('[code-reviewer] review #42', 'opus', 'medium'));
+    expect(res.permissionDecision).toBe('deny');
+    expect(res.permissionDecisionReason).toContain('could not be read');
+  });
+
+  it('shares one 5-second deadline across reads, so two 3-second reads deny', () => {
+    // Each read alone fits in 5 seconds; only a shared deadline stops the second.
+    stubWith('Start-Sleep -Seconds 3\nexit 0\n');
+    const started = Date.now();
+    const res = run(spawn('[code-reviewer] PR #42 for #7', 'opus', 'medium'));
+    expect(res.permissionDecisionReason).toContain('could not be read');
+    expect(Date.now() - started).toBeLessThan(8000);
+  });
+
+  it('matches the hard label in any case', () => {
+    stubWith("'Hard'\nexit 0\n");
+    expect(run(spawn('[code-reviewer] review #42', 'opus', 'medium')).permissionDecision).toBe(
+      'deny'
+    );
+  });
+
+  it('leaves a role the award does not cover on its seat with no read', () => {
+    stubWith(`Add-Content -LiteralPath '${log()}' -Value 'called'\nexit 1\n`);
     expect(run(spawn('[issue-reviewer] look #42', 'opus', 'medium'))).toBeNull();
+    expect(calls()).toEqual([]);
   });
 
-  it('finds the marker at the project root when cwd is a worktree', () => {
-    const wt = path.join(root, 'worktrees', 'issue-99');
-    fs.mkdirSync(wt, { recursive: true });
-    fs.copyFileSync(path.join(root, 'seats.json'), path.join(wt, 'seats.json'));
-    const input = spawn('[code-reviewer] review #42', 'opus', 'medium', { cwd: wt });
-    expect(run(input).permissionDecision).toBe('deny');
-    fs.rmSync(path.join(root, 'worktrees'), { recursive: true, force: true });
-  });
-
-  it('ignores the old shared .run_state/hard and files that only look like markers', () => {
-    fs.rmSync(marker());
+  it('reads nothing from .run_state, so a leftover hard marker changes no spawn', () => {
+    fs.writeFileSync(path.join(root, '.run_state', 'hard-42'), '');
     fs.writeFileSync(path.join(root, '.run_state', 'hard'), '42');
-    fs.writeFileSync(path.join(root, '.run_state', 'hard-42.md'), '');
-    fs.mkdirSync(path.join(root, '.run_state', 'hard-43'));
+    hardFor();
     expect(run(spawn('[code-reviewer] review #42', 'opus', 'medium'))).toBeNull();
-    expect(run(spawn('[code-reviewer] review', 'opus', 'medium'))).toBeNull();
-  });
-
-  it('is not seen when no marker exists', () => {
-    fs.rmSync(marker());
-    expect(run(spawn('[code-reviewer] review', 'opus', 'medium'))).toBeNull();
+    expect(run(spawn('[code-reviewer] review #0', 'opus', 'medium'))).toBeNull();
   });
 });
 
@@ -501,9 +572,35 @@ maybeDescribe('.claude/hooks/spawn-check.ps1: the approval gate on the issue rev
     expect(out.permissionDecisionReason).toContain("owner's approve");
   });
 
-  it('denies a spawn that names no issue', () => {
+  it('denies a spawn that names no issue, or only #0', () => {
     stubWith("Write-Output 'owner-approved'\n");
     expect(review('[issue-reviewer] review the issue').permissionDecisionReason).toContain('#<N>');
+    expect(review('[issue-reviewer] review #0').permissionDecisionReason).toContain(
+      'Name the one issue'
+    );
+  });
+
+  it('reads the labels once when the issue review has a hard award too', () => {
+    const seats = path.join(gated, 'seats.json');
+    const awarded = JSON.parse(JSON.stringify(SEATS));
+    awarded.awards.hard['issue-reviewer'] = { model: 'claude-fable-5-1', effort: 'medium' };
+    fs.writeFileSync(seats, JSON.stringify(awarded));
+    const log = path.join(gated, 'gh-calls.txt');
+    try {
+      stubWith(
+        `Add-Content -LiteralPath '${log}' -Value 'called'\nWrite-Output 'owner-approved'\n`
+      );
+      expect(review()).toBeNull();
+      expect(fs.readFileSync(log, 'utf8').trim().split(/\r?\n/)).toEqual(['called']);
+      stubWith("Write-Output 'owner-approved'\nWrite-Output 'hard'\n");
+      expect(review().permissionDecisionReason).toContain('Issue #42 is labeled hard.');
+      // gh that cannot start at all still denies, through both checks.
+      process.env.GOVERNANCE_GH = path.join(gated, 'no-such-gh.exe');
+      expect(review().permissionDecisionReason).toContain('could not be read');
+    } finally {
+      fs.writeFileSync(seats, JSON.stringify(SEATS));
+      fs.rmSync(log, { force: true });
+    }
   });
 
   it('denies when the lookup fails or runs past 5 seconds', () => {
@@ -518,7 +615,7 @@ maybeDescribe('.claude/hooks/spawn-check.ps1: the approval gate on the issue rev
   it('does not gate other roles, or a repo whose settings do not wire before-issue-create.ps1', () => {
     stubWith('exit 1\n');
     expect(
-      run(spawn('[code-reviewer] review #42', 'opus', 'medium'), { project: gated })
+      run(spawn('[code-reviewer hard] review #42', 'fable', 'medium'), { project: gated })
     ).toBeNull();
     expect(run(spawn('[issue-reviewer] review #42', 'opus', 'medium'))).toBeNull();
   });

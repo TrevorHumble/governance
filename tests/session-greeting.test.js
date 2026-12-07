@@ -297,131 +297,16 @@ maybeDescribe('.claude/hooks/session-greeting.ps1: settings that override the se
 });
 
 maybeDescribe('.claude/hooks/session-greeting.ps1: leftover hard markers', () => {
-  let stubDir;
-  const markers = (...names) => {
-    fs.mkdirSync(path.join(root, '.run_state'), { recursive: true });
-    for (const n of names) fs.writeFileSync(path.join(root, '.run_state', n), '');
-  };
-  // A gh stand-in: issue 5 is closed, issue 6 is open, anything else fails.
-  const stub = (body) => {
-    const file = path.join(stubDir, `gh-${Date.now()}-${Math.random()}.ps1`);
-    fs.writeFileSync(file, body);
-    return { GOVERNANCE_GH: file };
-  };
-  const states =
-    "$a = $args -join ' '\n" +
-    "if ($a -ceq 'api repos/o/r/issues/5 --jq .state') { Write-Output 'closed'; exit 0 }\n" +
-    "if ($a -ceq 'api repos/o/r/issues/6 --jq .state') { Write-Output 'open'; exit 0 }\n" +
-    'exit 1\n';
-  const fill = (key, list) => notes()[key].replace('{markers}', list);
-
-  beforeAll(() => {
-    stubDir = fs.mkdtempSync(path.join(os.tmpdir(), 'greeting-gh-'));
-    git(root, ['remote', 'add', 'origin', 'https://github.com/o/r.git']);
-  });
-  afterAll(() => {
-    git(root, ['remote', 'remove', 'origin']);
-    fs.rmSync(stubDir, { recursive: true, force: true });
-  });
   const dir = () => path.join(root, '.run_state');
-  const has = (name) => fs.existsSync(path.join(dir(), name));
-  // A marker that will not go: read-only, in a folder that is read-only too, as unlinking on Linux
-  // needs the folder's write permission and on Windows Remove-Item without -Force refuses the file.
-  const lock = (name) => {
-    fs.chmodSync(path.join(dir(), name), 0o444);
-    fs.chmodSync(dir(), 0o555);
-  };
-  afterEach(() => {
-    if (fs.existsSync(dir())) {
-      fs.chmodSync(dir(), 0o755);
-      for (const f of fs.readdirSync(dir())) fs.chmodSync(path.join(dir(), f), 0o644);
-    }
-    fs.rmSync(dir(), { recursive: true, force: true });
-  });
+  afterEach(() => fs.rmSync(dir(), { recursive: true, force: true }));
 
-  it('clears a marker whose issue is closed and names it, and keeps an open one unnamed', () => {
-    markers('hard-5', 'hard-6');
-    expect(run(start('sonnet'), { env: stub(states) })).toBe(
-      `${armed()} ${fill('marker', 'hard-5')}`
+  it('leaves leftover markers on disk and says nothing about them', () => {
+    fs.mkdirSync(dir(), { recursive: true });
+    for (const n of ['hard', 'hard-5', 'hard-05']) fs.writeFileSync(path.join(dir(), n), '');
+    expect(run(start('sonnet'))).toBe(armed());
+    expect(['hard', 'hard-5', 'hard-05'].every((n) => fs.existsSync(path.join(dir(), n)))).toBe(
+      true
     );
-    expect(has('hard-5')).toBe(false);
-    expect(has('hard-6')).toBe(true);
-  });
-
-  it('clears a marker by its real name when it has a leading zero', () => {
-    markers('hard-05', 'hard-50');
-    expect(run(start('sonnet'), { env: stub(states) })).toBe(
-      `${armed()} ${fill('marker', 'hard-05')} ${fill('marker-unknown', 'hard-50')}`
-    );
-    expect(has('hard-05')).toBe(false);
-    expect(has('hard-50')).toBe(true);
-  });
-
-  it('clears both files when hard-5 and hard-05 name one closed issue', () => {
-    markers('hard-5', 'hard-05');
-    // The folder's listing order is the file system's, so either order is right.
-    expect([
-      `${armed()} ${fill('marker', 'hard-05, hard-5')}`,
-      `${armed()} ${fill('marker', 'hard-5, hard-05')}`,
-    ]).toContain(run(start('sonnet'), { env: stub(states) }));
-    expect(has('hard-5') || has('hard-05')).toBe(false);
-  });
-
-  it('does not name a marker stuck when another session removed it first', () => {
-    markers('hard-5');
-    const gone = path.join(dir(), 'hard-5').replace(/'/g, "''");
-    const race = `Remove-Item -LiteralPath '${gone}'
-Write-Output 'closed'
-`;
-    expect(run(start('sonnet'), { env: stub(race) })).toBe(armed());
-    expect(has('hard-5')).toBe(false);
-  });
-
-  it('names the old shared .run_state/hard as stuck when it cannot be removed', () => {
-    markers('hard');
-    lock('hard');
-    expect(run(start('sonnet'))).toBe(`${armed()} ${fill('marker-stuck', 'hard')}`);
-    expect(has('hard')).toBe(true);
-  });
-
-  it('names a closed marker it cannot remove as stuck, beside an unknown one', () => {
-    markers('hard-5', 'hard-9');
-    lock('hard-5');
-    expect(run(start('sonnet'), { env: stub(states) })).toBe(
-      `${armed()} ${fill('marker-unknown', 'hard-9')} ${fill('marker-stuck', 'hard-5')}`
-    );
-    expect(has('hard-5')).toBe(true);
-  });
-
-  it('names a marker whose issue cannot be read as unknown, not leftover', () => {
-    markers('hard-6', 'hard-9');
-    expect(run(start('sonnet'), { env: stub(states) })).toBe(
-      `${armed()} ${fill('marker-unknown', 'hard-9')}`
-    );
-    expect(has('hard-9')).toBe(true);
-  });
-
-  it('shares one 5-second budget across all markers', () => {
-    markers('hard-5', 'hard-6', 'hard-7');
-    const started = Date.now();
-    const out = run(start('sonnet'), {
-      env: stub("Start-Sleep -Seconds 8\nWrite-Output 'closed'\n"),
-    });
-    expect(Date.now() - started).toBeLessThan(8000);
-    expect(out).toBe(`${armed()} ${fill('marker-unknown', 'hard-5, hard-6, hard-7')}`);
-  });
-
-  it('clears the old shared .run_state/hard and says so', () => {
-    markers('hard');
-    expect(run(start('sonnet'))).toBe(`${armed()} ${notes()['marker-old']}`);
-    expect(has('hard')).toBe(false);
-  });
-
-  it('says nothing about markers when there are none, or only files that look like one', () => {
-    expect(run(start('sonnet'))).not.toContain('.run_state');
-    markers('hard-5.md', '5.md', '5-tests.jsonl');
-    expect(run(start('sonnet'), { env: stub(states) })).toBe(armed());
-    expect(['hard-5.md', '5.md', '5-tests.jsonl'].every(has)).toBe(true);
   });
 });
 

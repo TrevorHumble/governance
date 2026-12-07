@@ -1,7 +1,7 @@
 # hook-core: the logic the hooks in this folder share, dot-sourced by each of them. It holds
 # reading stdin, reading a section (and a key) from notes.md, filling placeholders, the model family
 # word, the project root, the role tag, reading seats.json, splitting a command into words and a
-# gh api call into its parts, the issues a description names, the per-run hard markers, the origin
+# gh api call into its parts, the issues a description names, the origin
 # repo, and a gh call with a time limit. A hook that cannot load this file
 # does nothing (or, for a deny, falls back to its one generic line); it never crashes the session.
 $HOOK_DIR = $PSScriptRoot
@@ -129,41 +129,20 @@ function Read-ApiCall([string[]]$words) {
   return $call
 }
 
-# A number without leading zeros, so #042 and hard-42 match.
+# A number without leading zeros, so #042 and #42 are one issue.
 function Get-PlainNumber([string]$n) { return ($n -replace '^0+(?=\d)', '') }
 
-# The issues a description names (#N, or owner/name#N), each once, as @{ Repo; Number }: Repo is
-# '' for a bare #N, and Number is plain.
+# The issues a description names (#N, or owner/name#N), each once, as @{ Repo; Number; Key }: Repo
+# is '' for a bare #N, Number is plain, and Key is the issue as written back, #42 or o/r#42.
 function Get-NamedIssues($description) {
   $seen = @{}
   $out = @()
   foreach ($m in [regex]::Matches([string]$description, '(?:([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+))?#([0-9]+)')) {
     $issue = @{ Repo = $m.Groups[1].Value; Number = (Get-PlainNumber $m.Groups[2].Value) }
-    $key = "$($issue.Repo)#$($issue.Number)"
-    if (-not $seen.ContainsKey($key)) { $seen[$key] = $true; $out += $issue }
+    $issue.Key = "$($issue.Repo)#$($issue.Number)"
+    if (-not $seen.ContainsKey($issue.Key)) { $seen[$issue.Key] = $true; $out += $issue }
   }
   return , $out
-}
-
-# The per-run hard marker files, .run_state/hard-<N> under the root, keyed by plain issue number
-# (hard-5 and hard-05 share a key), in first-seen order. Keys are strings, so an ordered
-# dictionary's position indexer never answers for one.
-function Get-HardMarkerFiles([string]$root) {
-  $byNumber = [ordered]@{}
-  if (-not $root) { return $byNumber }
-  $dir = Join-Path $root '.run_state'
-  if (-not (Test-Path -LiteralPath $dir -PathType Container)) { return $byNumber }
-  foreach ($f in @(Get-ChildItem -LiteralPath $dir -File | Where-Object { $_.Name -cmatch '^hard-[0-9]+$' })) {
-    $n = [string](Get-PlainNumber $f.Name.Substring(5))
-    if (-not $byNumber.Contains($n)) { $byNumber[$n] = @() }
-    $byNumber[$n] += $f
-  }
-  return $byNumber
-}
-
-# The issue numbers of the per-run hard markers.
-function Get-HardMarkers([string]$root) {
-  return , @((Get-HardMarkerFiles $root).Keys)
 }
 
 # owner/name from the root's origin remote on GitHub, or $null. The remote is the agent's to set,
