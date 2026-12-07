@@ -2,6 +2,16 @@
 
 Design records for this repo, newest first. Each record is a `## ` title, then a line with the date and issue (`2026-10-22, #100`), then `Decided:`, `Why:` and `Gave up:` lines. At most 150 words per record; aim for under 100. CI checks this: `npm run check:design`.
 
+## The greeting clears closed runs' hard markers
+
+2026-12-06, #237
+
+Decided: The session greeting removes each `.run_state/hard-<N>` whose issue reads closed, and the old `.run_state/hard`, and names them. No agent deletes there. A resumed run makes sure its marker exists.
+
+Why: Agents were told to delete leftovers, and flatland's deny refused them. The greeting already reads each state. A hook deleting is new beside "Edits wait for the owner's typed command"; `core.hooksPath` is the precedent. Spawns name `#<N>` or `#0`, so a marker lasting until the next session moves no seat.
+
+Gave up: A sweep in start-run or ship (a second loop), a deny exemption, moving markers. Clearing by label: it would race a run judged hard before its label, so a run taken off hard keeps its award until close.
+
 ## The hard test follows where Opus falls short
 
 2026-12-04, #234, replacing part of #231, #168 and #115
