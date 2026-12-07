@@ -50,6 +50,7 @@ githooks-elsewhere: This is not a repo root, so nothing was set.
 env: {name} is set and overrides the seats.
 fork: Fork mode is on, so reviewers may not start in front. Set CLAUDE_CODE_FORK_SUBAGENT to 0 in the env block of .claude/settings.json.
 cap: maxEffortLevel {cap} is below the {role} seat's effort ({effort}).
-marker: Leftover hard markers (issue closed) in .run_state: {markers}. Delete them.
+marker: Cleared closed runs' hard markers from .run_state: {markers}.
 marker-unknown: Hard markers whose issue could not be read: {markers}.
-marker-old: .run_state/hard does nothing now. Delete it.
+marker-stuck: Could not clear these leftover hard markers from .run_state: {markers}. Name them in the report.
+marker-old: Cleared the old .run_state/hard, which nothing reads now.

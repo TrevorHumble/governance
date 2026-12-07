@@ -145,13 +145,25 @@ function Get-NamedIssues($description) {
   return , $out
 }
 
-# The issue numbers of the per-run hard markers, .run_state/hard-<N> under the root.
-function Get-HardMarkers([string]$root) {
-  if (-not $root) { return , @() }
+# The per-run hard marker files, .run_state/hard-<N> under the root, keyed by plain issue number
+# (hard-5 and hard-05 share a key), in first-seen order. Keys are strings, so an ordered
+# dictionary's position indexer never answers for one.
+function Get-HardMarkerFiles([string]$root) {
+  $byNumber = [ordered]@{}
+  if (-not $root) { return $byNumber }
   $dir = Join-Path $root '.run_state'
-  if (-not (Test-Path -LiteralPath $dir -PathType Container)) { return , @() }
-  return , @(Get-ChildItem -LiteralPath $dir -File | Where-Object { $_.Name -cmatch '^hard-[0-9]+$' } |
-      ForEach-Object { Get-PlainNumber $_.Name.Substring(5) } | Select-Object -Unique)
+  if (-not (Test-Path -LiteralPath $dir -PathType Container)) { return $byNumber }
+  foreach ($f in @(Get-ChildItem -LiteralPath $dir -File | Where-Object { $_.Name -cmatch '^hard-[0-9]+$' })) {
+    $n = [string](Get-PlainNumber $f.Name.Substring(5))
+    if (-not $byNumber.Contains($n)) { $byNumber[$n] = @() }
+    $byNumber[$n] += $f
+  }
+  return $byNumber
+}
+
+# The issue numbers of the per-run hard markers.
+function Get-HardMarkers([string]$root) {
+  return , @((Get-HardMarkerFiles $root).Keys)
 }
 
 # owner/name from the root's origin remote on GitHub, or $null. The remote is the agent's to set,
