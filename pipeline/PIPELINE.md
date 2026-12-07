@@ -16,7 +16,7 @@ Step 05 judges the research condition from what step 03 found.
 
 If it is hard, only reviewers with a `hard` award in `seats.json` move up, and your seat stays. `npm run check:seats` rejects an award for a role that is not a reviewer.
 
-Mid-run, it is hard when the same finding fails review three times. Then commit the attempt to the branch as a wip commit naming the issue, and revert it in a second commit, so the attempt stays in history and the tree is back where step 08 began. Add the `hard` label (`gh issue edit <N> --add-label hard`), a pipeline call, and write its hard marker. Restart step 08 from the issue, starting each reviewer with a `hard` award on that award from then on, as above. Earlier review findings and decision lines do not carry over; notes on the issue do. Nothing goes back to the owner.
+Mid-run, it is hard when the same finding fails review three times. Then commit the attempt to the branch as a wip commit naming the issue, and revert it in a second commit, so the attempt stays in history and the tree is back where step 08 began. Add the `hard` label (`gh issue edit <N> --add-label hard`), a pipeline call. Restart step 08 from the issue, starting each reviewer with a `hard` award on that award from then on, as above. Earlier review findings and decision lines do not carry over; notes on the issue do. Nothing goes back to the owner.
 
 ## The steps
 

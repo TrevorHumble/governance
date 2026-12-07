@@ -3,14 +3,8 @@
 #   - CLAUDE_CODE_EFFORT_LEVEL is set, or CLAUDE_CODE_SUBAGENT_MODEL_FORCE is 1;
 #   - CLAUDE_CODE_FORK_SUBAGENT is not 0 (fork mode is on by default, and while it is on the Agent
 #     tool may offer no run_in_background, so spawn-check refuses every reviewer);
-#   - a maxEffortLevel in settings is below a seat's effort;
-#   - a .run_state/hard-<N> at the project root whose state could not be read (unknown), or whose
-#     issue is closed but whose file would not go (stuck).
-# It also:
-#   - clears each .run_state/hard-<N> whose issue is closed, and the old shared .run_state/hard,
-#     which nothing reads now, and names what it cleared. No agent deletes there. A marker is the
-#     run's issue in the origin repo, which is where start-run files it;
-#   - turns the git hooks on (core.hooksPath, through tools/setup-hooks.ps1, since a fresh
+#   - a maxEffortLevel in settings is below a seat's effort.
+# It also turns the git hooks on (core.hooksPath, through tools/setup-hooks.ps1, since a fresh
 #     clone does not carry it) and adds a line saying whether commit-msg and pre-commit are armed;
 #     with no tools/setup-hooks.ps1 it skips that line.
 # The project root is CLAUDE_PROJECT_DIR, else the input's cwd. It never blocks. Unreadable input
@@ -116,41 +110,6 @@ try {
         }
       }
     }
-  } catch { }
-
-  # Hard markers: each .run_state/hard-<N> whose issue is closed is removed here, by its real file
-  # name (hard-05 too), one at a time, so a file that will not go is named stuck and the rest carry
-  # on. No -Force: a read-only marker stays. One another session removed first is not stuck. The
-  # reads share one 5-second budget; a marker not read in time, or with no origin repo, is named
-  # unknown and kept. Every note names the real files.
-  try {
-    $dir = if ($root) { Join-Path $root '.run_state' } else { $null }
-    $cleared = @()
-    $unknown = @()
-    $stuck = @()
-    $old = if ($dir) { Join-Path $dir 'hard' } else { $null }
-    if ($old -and (Test-Path -LiteralPath $old -PathType Leaf)) {
-      try { Remove-Item -LiteralPath $old -ErrorAction Stop; $lines += Get-Note 'session-greeting' 'marker-old' } catch { if (Test-Path -LiteralPath $old) { $stuck += 'hard' } }
-    }
-    $files = Get-HardMarkerFiles $root
-    if ($files.Count -gt 0) {
-      $repo = Get-OriginRepo $root
-      $deadline = [DateTime]::UtcNow.AddSeconds(5)
-      foreach ($n in @($files.Keys)) {
-        $state = $null
-        $left = [int]($deadline - [DateTime]::UtcNow).TotalMilliseconds
-        if ($repo -and $left -gt 0) { try { $state = Invoke-Gh "api repos/$repo/issues/$n --jq .state" $left } catch { } }
-        $word = if ($state) { [string]$state[0] } else { '' }
-        if ($word -ceq 'closed') {
-          foreach ($f in $files[$n]) {
-            try { Remove-Item -LiteralPath $f.FullName -ErrorAction Stop; $cleared += $f.Name } catch { if (Test-Path -LiteralPath $f.FullName) { $stuck += $f.Name } }
-          }
-        } elseif ($word -cne 'open') { $unknown += @($files[$n] | ForEach-Object { $_.Name }) }
-      }
-    }
-    if ($cleared.Count -gt 0) { $lines += Fill (Get-Note 'session-greeting' 'marker') @{ markers = ($cleared -join ', ') } }
-    if ($unknown.Count -gt 0) { $lines += Fill (Get-Note 'session-greeting' 'marker-unknown') @{ markers = ($unknown -join ', ') } }
-    if ($stuck.Count -gt 0) { $lines += Fill (Get-Note 'session-greeting' 'marker-stuck') @{ markers = ($stuck -join ', ') } }
   } catch { }
 
   $out = [ordered]@{ hookSpecificOutput = [ordered]@{

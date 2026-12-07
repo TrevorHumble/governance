@@ -32,8 +32,9 @@ The {role} has returned. Fix what its evidence proves, say why for the rest, the
 
 no-tag: Start the description with a role tag: [role], or [role hard] on a hard run. Roles: {roles}.
 unknown: '{tag}' is not a seat.
-hard-run: Run #{number} is hard. Tag it [{role} hard].
-hard-unnamed: A run here is hard: name this spawn's issue as #<N>, or #0 if none.
+hard-run: Issue {issue} is labeled hard. Tag it [{role} hard].
+no-issue-named: Name this {role} spawn's issue as #<N>, or #0 if it has none.
+hard-unread: The labels of the issues this spawn names could not be read. Drop any #N that is not an issue and try again; tag it [{role} hard] only if the run is hard.
 foreground: Spawn reviewers with run_in_background false; several in one message still run in parallel.
 wrong-seat: The {tag} seat is model {alias}, effort {effort}. You passed model {model}, effort {passed}.
 unreadable: The spawn input was unreadable. Try again.
@@ -50,7 +51,3 @@ githooks-elsewhere: This is not a repo root, so nothing was set.
 env: {name} is set and overrides the seats.
 fork: Fork mode is on, so reviewers may not start in front. Set CLAUDE_CODE_FORK_SUBAGENT to 0 in the env block of .claude/settings.json.
 cap: maxEffortLevel {cap} is below the {role} seat's effort ({effort}).
-marker: Cleared closed runs' hard markers from .run_state: {markers}.
-marker-unknown: Hard markers whose issue could not be read: {markers}.
-marker-stuck: Could not clear these leftover hard markers from .run_state: {markers}. Name them in the report.
-marker-old: Cleared the old .run_state/hard, which nothing reads now.

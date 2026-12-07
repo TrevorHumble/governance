@@ -2,15 +2,15 @@
 
 Design records for this repo, newest first. Each record is a `## ` title, then a line with the date and issue (`2026-10-22, #100`), then `Decided:`, `Why:` and `Gave up:` lines. At most 150 words per record; aim for under 100. CI checks this: `npm run check:design`.
 
-## The greeting clears closed runs' hard markers
+## A run is hard by its issue's label alone
 
-2026-12-06, #237
+2026-12-06, #239, replacing #237 and the `hard-<N>` markers
 
-Decided: The session greeting removes each `.run_state/hard-<N>` whose issue reads closed, and the old `.run_state/hard`, and names them. No agent deletes there. A resumed run makes sure its marker exists.
+Decided: spawn-check reads the labels of the issues a spawn names, each in its own repo, and requires the hard tag when any carries `hard`. An award role names an issue, or `#0`, never read. A failed read, within one 5-second deadline, denies.
 
-Why: Agents were told to delete leftovers, and flatland's deny refused them. The greeting already reads each state. A hook deleting is new beside "Edits wait for the owner's typed command"; `core.hooksPath` is the precedent. Spawns name `#<N>` or `#0`, so a marker lasting until the next session moves no seat.
+Why: Markers sat at the shared root, so one hard run reached every session, and leftovers needed clean-up. #237 feared a run judged hard before its label; steps 05 and 07 add it before any award spawn.
 
-Gave up: A sweep in start-run or ship (a second loop), a deny exemption, moving markers. Clearing by label: it would race a run judged hard before its label, so a run taken off hard keeps its award until close.
+Gave up: Markers per session. `onFailure: block` (children may run older Claude Code); a timeout per read. Watching label removal: dropping `hard` drops the award at the next spawn, and a closed hard issue still moves a spawn up.
 
 ## The hard test follows where Opus falls short
 
