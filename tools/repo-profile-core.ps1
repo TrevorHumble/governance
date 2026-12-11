@@ -12,6 +12,9 @@
 # the caller (or falls back to $null with none).
 $FieldDefaults = @{
   defaultBranch = 'main'
+  # The labels that mark an issue as a stranger's text (AGENTS.md, "Rules"). The issue guard sets
+  # this one on any issue opened outside the pipeline.
+  outsideLabels = @('unverified-issue')
 }
 
 # Get-RepoProfileValue -- reads one field out of repo-profile.json, resolved

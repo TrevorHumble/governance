@@ -58,8 +58,9 @@ jobs:
                   'Every sanctioned issue in this repo is born carrying that label ' +
                   '(applied at `gh issue create` time) and it is cleared only after ' +
                   'a recorded issue-review PASS. This issue lacked the marker, so it ' +
-                  'has been labelled `unverified-issue` for visibility. Route it ' +
-                  'through the review flow before treating it as ready work.',
+                  'has been labelled `unverified-issue` for visibility. While the label ' +
+                  'stays, start-run refuses a run on this issue. A run that acts on this ' +
+                  'issue writes a new issue that sums up its content.',
               });
             } catch (error) {
               failures.push(error);
