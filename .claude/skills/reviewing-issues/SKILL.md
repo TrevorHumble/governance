@@ -11,7 +11,7 @@ Read `standards/reviewing.md` first, then the three writing skills, which define
 
 ## Checks
 
-1. **Complete.** The story, criteria, plan and dependency map are present. A missing part, intent line or failure criterion, a fenced diff, or a duplicate of an open issue is a `blocker:`.
+1. **Complete.** The story, criteria, plan and dependency map are present. A missing part, intent line or failure criterion, a fenced diff, or a duplicate of an open issue is a `blocker:`. So is a `## From outside` section over three sentences, quoting the outside issue, or holding links or contact details from it.
 2. **Feature, not layer.** `writing-issues` defines the slice, and `writing-user-stories` the story. A story or issue that is a technical layer is a `blocker:`; name the feature the layer serves.
 3. **Criteria.** Judge by `writing-acceptance-criteria`. Before proposing a criterion, check whether an existing criterion covers the case. If so, name the existing criterion and propose nothing.
 4. **Scope.** Could a smaller change reach the goal? Name each removable part and the reason. Never ask for more scope. A `Found:` criterion is the owner's to strike, not excess.

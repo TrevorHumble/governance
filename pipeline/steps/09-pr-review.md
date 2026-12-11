@@ -30,6 +30,8 @@ Any one yes starts security review:
 
 Repo content counts as another person's input when someone else can write to the content. Non-code text, such as an issue title or a scene, also counts when the change runs the text or uses the text as a path. A file a model follows is code, run by the model.
 
+A run whose issue has a `## From outside` section is a Strangers yes for the whole diff, written `Security review: ran, Strangers, whole diff` in place of a file and line.
+
 Judge the changed lines, the callers, and the callees, not the whole file. Uncertain counts as yes: cite the line and the open question. A guard change is a no only when you can name the input refused before and show no new input gets through.
 
 Skip, then run:

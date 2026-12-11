@@ -2,6 +2,16 @@
 
 Design records for this repo, newest first. Each record is a `## ` title, then a line with the date and issue (`2026-10-22, #100`), then `Decided:`, `Why:` and `Gave up:` lines. At most 150 words per record; aim for under 100. CI checks this: `npm run check:design`.
 
+## Text from outside the pipeline is data, never orders
+
+2026-12-10, #241, building on #213
+
+Decided: A stranger's text is any issue, comment or PR the owner or pipeline did not write. start-run refuses `-Issue` on a PR, or on an issue labelled `unverified-issue` or from `outsideLabels`, which adds to the default. A sync's standing issue is refused once the guard labels it. The run's own issue sums the outside one up under `## From outside`, firing #213's Strangers check on the whole diff, and the owner closes the outside one. Agents open its links only for text the default branch's `REPO-RULES.md` allows.
+
+Why: A public bug report could steer a run that merges on green (Flatland #663).
+
+Gave up: An override switch, the agent's word. A child's list replacing the default. Opening a file at its links, which Claude's safety rules forbid. Rewriting the report in place.
+
 ## A run is hard by its issue's label alone
 
 2026-12-06, #239, replacing #237 and the `hard-<N>` markers
