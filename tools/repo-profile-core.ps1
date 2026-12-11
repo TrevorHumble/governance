@@ -13,7 +13,8 @@
 $FieldDefaults = @{
   defaultBranch = 'main'
   # The labels that mark an issue as a stranger's text (AGENTS.md, "Rules"). The issue guard sets
-  # this one on any issue opened outside the pipeline.
+  # this one on any issue opened outside the pipeline. Read it through Get-OutsideLabels, which
+  # always counts it.
   outsideLabels = @('unverified-issue')
 }
 
@@ -60,4 +61,13 @@ function Get-RepoProfileValue {
     return $Default
   }
   return $value
+}
+
+# Get-OutsideLabels -- the labels that mark a stranger's issue: the default above, plus any a child's
+# repo-profile.json lists in outsideLabels. A child's list adds and never drops the default, so one
+# missed label opens nothing. Every reader of the field goes through here, so none gets the plain
+# Get-RepoProfileValue answer, where a child's list would replace the default.
+function Get-OutsideLabels {
+  $labels = @($FieldDefaults['outsideLabels']) + @(Get-RepoProfileValue -Field 'outsideLabels')
+  return @($labels | Select-Object -Unique)
 }

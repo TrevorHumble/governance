@@ -24,6 +24,6 @@ Each line: what a check catches, then what it misses. CI runs the `npm` scripts 
 - `unlock-edits`: writes the session's unlock marker when one of those six commands is typed. The model's own Skill call never fires it.
 - `session-greeting`: sets `core.hooksPath` and says if both git hooks are armed; warns on an effort override, a low `maxEffortLevel`, or `CLAUDE_CODE_FORK_SUBAGENT` not `0` (fork mode). Cannot see whether the Agent tool then offers `run_in_background`.
 - `goal-check`, `after-edit`, `before-reply`, `reviewer-done`: add a note, never block. Nothing checks they were acted on.
-- `start-run`: refuses `-Issue` on a pull request, an issue with an `outsideLabels` label, or unreadable labels. Misses a label never set or taken off, a child list without `unverified-issue`, outside text read any other way, and a `## From outside` heading left off (the agent's word).
+- `start-run`: refuses `-Issue` on a pull request, an issue with `unverified-issue` or an `outsideLabels` label, or unreadable labels. Misses a label never set or taken off, a non-ASCII label under Windows PowerShell 5.1, outside text read any other way, and a `## From outside` heading left off (the agent's word).
 - `issue-guard.yml`: labels `unverified-issue` on an issue opened without `needs-issue-review`; never blocks. Applies where `.github/workflows/issue-guard.yml` exists, since `.github/**` is not shared.
 - Dependabot auto-merge: merges a Dependabot PR on green `build`. Misses whether the bump is safe.

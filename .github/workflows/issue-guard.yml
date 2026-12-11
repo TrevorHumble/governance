@@ -59,7 +59,7 @@ jobs:
                   '(applied at `gh issue create` time) and it is cleared only after ' +
                   'a recorded issue-review PASS. This issue lacked the marker, so it ' +
                   'has been labelled `unverified-issue` for visibility. While the label ' +
-                  'stays, start-run refuses a run on this issue. A run that acts on this ' +
+                  'is on, start-run refuses a run on this issue. A run that acts on this ' +
                   'issue writes a new issue that sums up its content.',
               });
             } catch (error) {

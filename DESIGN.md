@@ -6,11 +6,11 @@ Design records for this repo, newest first. Each record is a `## ` title, then a
 
 2026-12-10, #241, building on #213
 
-Decided: A stranger's text is any issue, comment or PR the owner or pipeline did not write, or an issue with an `outsideLabels` label. start-run refuses `-Issue` on an issue with such a label, and on any PR. The run's fresh issue sums it up under `## From outside`, which fires #213's Strangers check on the whole diff. The owner closes the outside issue.
+Decided: A stranger's text is any issue, comment or PR the owner or pipeline did not write. start-run refuses `-Issue` on a PR, or on an issue labelled `unverified-issue` or from `outsideLabels`, which adds to the default. A sync's standing issue is refused once the guard labels it. The run's own issue sums the outside one up under `## From outside`, firing #213's Strangers check on the whole diff, and the owner closes the outside one. Agents open its links only for text the default branch's `REPO-RULES.md` allows.
 
-Why: A public bug report could otherwise steer a run that merges on green (Flatland #663). A label is the sign a tool can read.
+Why: A public bug report could steer a run that merges on green (Flatland #663).
 
-Gave up: An override switch, the agent's word. Rewriting the report in place, which drops its contact line. A merge closing it. Pointers in seven files, over the token cap.
+Gave up: An override switch, the agent's word. A child's list replacing the default. Opening a file at its links, which Claude's safety rules forbid. Rewriting the report in place.
 
 ## A run is hard by its issue's label alone
 

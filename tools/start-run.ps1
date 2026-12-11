@@ -7,8 +7,8 @@
 #   start-run.ps1 -Goal "opus to fable" -Lane        # configuration lane: no issue, no run note
 #
 # With -Issue it uses that backlog issue. It stops before making anything when the number is a
-# pull request, which is not an issue, or when the issue carries a label from repo-profile.json's
-# outsideLabels, which marks a stranger's issue. A stranger's text never becomes a run's issue
+# pull request, which is not an issue, or when the issue carries unverified-issue or a label from
+# repo-profile.json's outsideLabels, which mark a stranger's issue. A stranger's text never becomes a run's issue
 # (AGENTS.md, "Rules"), so the run starts again without -Issue. Without -Issue, it files a
 # placeholder issue (label needs-issue-review, never owner-approved) so the run has a number from
 # its first minute; step 05 then fills that issue in.
@@ -87,11 +87,11 @@ if ($Lane) {
     }
     if ($said[0] -eq 'true') { Stop-Run "#$Issue is a pull request, not an issue. Pass an issue number, or run without -Issue." }
     # GitHub matches label names without regard to case, and so does -contains.
-    $outside = @(Get-RepoProfileValue -Field 'outsideLabels')
+    $outside = @(Get-OutsideLabels)
     $found = @($said | Select-Object -Skip 1 | Where-Object { $outside -contains $_ })
     if ($found.Count -gt 0) {
       $named = ($found | ForEach-Object { "'$_'" }) -join ' and '
-      Stop-Run "#$Issue carries $named from outsideLabels, so its text is a stranger's and never a run's issue (AGENTS.md, Rules). Run again without -Issue, and name #$Issue under '## From outside' at step 05."
+      Stop-Run "#$Issue is labelled $named, so its text is a stranger's and never a run's issue (AGENTS.md, Rules). Run again without -Issue, and name #$Issue under '## From outside' at step 05."
     }
     Write-Output "issue: #$Issue"
   }

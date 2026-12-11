@@ -34,7 +34,8 @@ function write(dir, rel, content) {
 //   pulls/<n> head sha -> STUB_HEAD_SHA, else the local HEAD;
 //   issues/<n> read -> STUB_PR (default false) then each comma-separated STUB_LABELS on its own
 //   line, after STUB_NOTICE on the error stream when set, or an error and exit 1 when
-//   STUB_LABELS_FAIL is set. Write-Error reaches the caller's 2>&1 as an ErrorRecord, as a real
+//   STUB_LABELS_FAIL is set, or `false` then an error and exit 1 when STUB_LATE_FAIL is set.
+//   Write-Error reaches the caller's 2>&1 as an ErrorRecord, as a real
 //   gh.exe line on stderr does. Anything else -> ok.
 function makeGh(dir) {
   const stub = path.join(dir, 'gh-stub.ps1');
@@ -54,7 +55,7 @@ function makeGh(dir) {
       "if ($all -match 'pulls\\?head=.*state=closed') { if ($env:STUB_MERGED_PR) { Write-Output $env:STUB_MERGED_PR }; exit 0 }",
       "if ($all -match '^api repos/\\{owner\\}/\\{repo\\}/pulls -f head=') { Write-Output '77'; exit 0 }",
       "if ($all -match '^api repos/\\{owner\\}/\\{repo\\}/issues -f title=') { if ($env:STUB_ISSUE) { Write-Output $env:STUB_ISSUE } else { Write-Output '501' }; exit 0 }",
-      "if ($all -match '^api repos/\\{owner\\}/\\{repo\\}/issues/\\d+ --jq') { if ($env:STUB_LABELS_FAIL) { Write-Error 'HTTP 404: Not Found'; exit 1 }; if ($env:STUB_NOTICE) { Write-Error $env:STUB_NOTICE }; if ($env:STUB_PR) { Write-Output $env:STUB_PR } else { Write-Output 'false' }; if ($env:STUB_LABELS) { $env:STUB_LABELS -split ',' | ForEach-Object { Write-Output $_ } }; exit 0 }",
+      "if ($all -match '^api repos/\\{owner\\}/\\{repo\\}/issues/\\d+ --jq') { if ($env:STUB_LABELS_FAIL) { Write-Error 'HTTP 404: Not Found'; exit 1 }; if ($env:STUB_LATE_FAIL) { Write-Output 'false'; Write-Error 'jq: error'; exit 1 }; if ($env:STUB_NOTICE) { Write-Error $env:STUB_NOTICE }; if ($env:STUB_PR) { Write-Output $env:STUB_PR } else { Write-Output 'false' }; if ($env:STUB_LABELS) { $env:STUB_LABELS -split ',' | ForEach-Object { Write-Output $_ } }; exit 0 }",
       'exit 0',
     ].join('\n')
   );
@@ -144,7 +145,7 @@ describe.skipIf(launcherMissing)(launcherMissing ? skipTitle('run-scripts') : 's
     };
     let r = run(repo, repo.clone, 'start-run.ps1', goal, { STUB_LABELS: 'bug,bug-report' });
     expect(r.code).toBe(1);
-    expect(r.err).toContain("#584 carries 'bug-report' from outsideLabels");
+    expect(r.err).toContain("#584 is labelled 'bug-report', so");
     expect(r.err).toContain("Run again without -Issue, and name #584 under '## From outside'");
     nothingMade();
     // Every match is named, and GitHub's labels match whatever their case.
@@ -152,7 +153,7 @@ describe.skipIf(launcherMissing)(launcherMissing ? skipTitle('run-scripts') : 's
       STUB_LABELS: 'Unverified-Issue,bug-report',
     });
     expect(r.code).toBe(1);
-    expect(r.err).toContain("carries 'Unverified-Issue' and 'bug-report' from outsideLabels");
+    expect(r.err).toContain("is labelled 'Unverified-Issue' and 'bug-report', so");
     nothingMade();
   });
 
@@ -162,7 +163,7 @@ describe.skipIf(launcherMissing)(launcherMissing ? skipTitle('run-scripts') : 's
       STUB_LABELS: 'unverified-issue',
     });
     expect(r.code).toBe(1);
-    expect(r.err).toContain("#57 carries 'unverified-issue' from outsideLabels");
+    expect(r.err).toContain("#57 is labelled 'unverified-issue', so");
     expect(fs.existsSync(path.join(repo.root, 'clone-57-x'))).toBe(false);
   });
 
@@ -173,7 +174,7 @@ describe.skipIf(launcherMissing)(launcherMissing ? skipTitle('run-scripts') : 's
       STUB_LABELS: 'unverified-issue',
     });
     expect(r.code).toBe(1);
-    expect(r.err).toContain("#58 carries 'unverified-issue' from outsideLabels");
+    expect(r.err).toContain("#58 is labelled 'unverified-issue', so");
     expect(fs.existsSync(path.join(repo.root, 'clone-58-x'))).toBe(false);
   });
 
@@ -202,6 +203,10 @@ describe.skipIf(launcherMissing)(launcherMissing ? skipTitle('run-scripts') : 's
     r = run(repo, repo.clone, 'start-run.ps1', goal, { STUB_PR: 'A new release of gh is out' });
     expect(r.code).toBe(1);
     expect(r.err).toContain('the labels of #9 could not be read');
+    // A gh that prints the flag and then fails partway is a failed read, not an issue with no labels.
+    r = run(repo, repo.clone, 'start-run.ps1', goal, { STUB_LATE_FAIL: '1' });
+    expect(r.code).toBe(1);
+    expect(r.err).toMatch(/the labels of #9 could not be read, so nothing was made: .*jq: error/);
     // With no gh at all, the read cannot happen, so the run stops. Windows puts ProgramFiles back
     // into a child's environment, so the script clears it itself, as the Resolve-GhPath tests do.
     const script = path.join(repo.clone, 'tools', 'start-run.ps1').replace(/'/g, "''");
@@ -228,10 +233,21 @@ describe.skipIf(launcherMissing)(launcherMissing ? skipTitle('run-scripts') : 's
   });
 
   it('starts on an issue whose labels are not outside ones', () => {
-    // A profile list replaces the default, so this one lets an unverified-issue issue start.
+    // A profile list adds to the default, so a list that leaves it out still refuses it.
     const repo = makeRepo({ outsideLabels: ['bug-report'] });
-    const r = run(repo, repo.clone, 'start-run.ps1', ['-Goal', 'own words', '-Issue', '12'], {
+    let r = run(repo, repo.clone, 'start-run.ps1', ['-Goal', 'own words', '-Issue', '12'], {
       STUB_LABELS: 'bug,hard,unverified-issue',
+    });
+    expect(r.code).toBe(1);
+    expect(r.err).toContain("#12 is labelled 'unverified-issue', so");
+    // A one-item list comes back from the reader as a bare string, and still refuses its label.
+    r = run(repo, repo.clone, 'start-run.ps1', ['-Goal', 'own words', '-Issue', '12'], {
+      STUB_LABELS: 'bug-report',
+    });
+    expect(r.code).toBe(1);
+    expect(r.err).toContain("#12 is labelled 'bug-report', so");
+    r = run(repo, repo.clone, 'start-run.ps1', ['-Goal', 'own words', '-Issue', '12'], {
+      STUB_LABELS: 'bug,hard',
     });
     expect(r.code, r.err).toBe(0);
     expect(r.out).toContain('issue: #12');

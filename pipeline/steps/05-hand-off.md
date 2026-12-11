@@ -36,7 +36,7 @@ The run's issue exists from step 01. A placeholder gets the draft's title and bo
 gh issue edit <N> --title "<title>" --body-file <file>
 ```
 
-A run that starts from an outside issue names its number under `## From outside` in the run's issue and sums it up in three sentences or fewer.
+A run that starts from an outside issue names its number under `## From outside` in the run's issue, sums it up in three sentences or fewer, and never closes it.
 
 An extra issue in the same hand-off is filed new:
 
