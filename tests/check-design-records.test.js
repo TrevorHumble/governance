@@ -8,10 +8,13 @@ const os = require('os');
 const path = require('path');
 const {
   HEADER,
+  OLD_HEADER,
+  FOLDER,
   RULE,
   MAX_WORDS,
   NOTE_WORDS,
   run,
+  runRecord,
   parse,
 } = require('../scripts/check-design-records-core');
 const { main } = require('../scripts/check-design-records');
@@ -253,6 +256,113 @@ describe('main', () => {
     const r = main({ argv: [path.join(dir, 'missing.md')] });
     expect(r.exitCode).toBe(1);
     expect(out(r)).toContain('cannot read');
+  });
+});
+
+describe('the header before records moved to files', () => {
+  it('still passes, so a repo that has not updated its design file stays green', () => {
+    const r = check(`${OLD_HEADER}\n\n${record()}\n`);
+    expect(r.exitCode).toBe(0);
+  });
+
+  it('prints the new rule when a record in it fails', () => {
+    const r = check(`${OLD_HEADER}\n\n${record('Title', 151)}\n`);
+    expect(r.exitCode).toBe(1);
+    expect(out(r)).toContain(`Rule: ${RULE}`);
+    expect(RULE).toContain('`design/<issue>-<slug>.md`');
+  });
+});
+
+describe('runRecord: one record file', () => {
+  const single = (text, name = '100-title.md') =>
+    runRecord({ text, path: `x/design/${name}`, name });
+
+  it('passes one record named for its issue', () => {
+    const r = single(`${record()}\n`);
+    expect(r.exitCode).toBe(0);
+    expect(out(r)).toBe('check-design-records: ok, x/design/100-title.md');
+  });
+
+  it('fails a record that breaks the same rules as one in the design file, with the rule', () => {
+    const long = single(`${record('Title', 151)}\n`);
+    expect(long.exitCode).toBe(1);
+    expect(out(long)).toContain('has 151 words, over the 150 limit');
+    expect(out(long)).toContain(`Rule: ${RULE}`);
+    const missing = single(`${record('Title', 20, ['Why'])}\n`);
+    expect(missing.exitCode).toBe(1);
+    expect(out(missing)).toContain('no `Why:` line');
+  });
+
+  it('fails two records in one file, a header, and an empty file', () => {
+    expect(out(single(`${record('A')}\n\n${record('B')}\n`))).toContain('holds 2 records');
+    expect(out(single(`# DESIGN\n\n${record()}\n`))).toContain('text before its');
+    expect(single('').exitCode).toBe(1);
+  });
+
+  it('fails a name that does not start with the issue on its date line, or has no number', () => {
+    expect(out(single(`${record()}\n`, '101-title.md'))).toContain(
+      'is named for #101, but its date line gives #100'
+    );
+    expect(out(single(`${record()}\n`, 'title.md'))).toContain('is not named');
+  });
+
+  it('takes the first issue on a date line that names more', () => {
+    const text = `${record().replace('2026-10-22, #100', '2026-10-22, #100, building on #99')}\n`;
+    expect(single(text).exitCode).toBe(0);
+  });
+
+  it('notes a record over 100 words, which still passes', () => {
+    const r = single(`${record('Title', 101)}\n`);
+    expect(r.exitCode).toBe(0);
+    expect(out(r)).toContain('note, x/design/100-title.md has 101 words');
+  });
+});
+
+describe('main: the folder beside the design file', () => {
+  let dir;
+  beforeEach(() => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'design-folder-'));
+    fs.writeFileSync(path.join(dir, 'DESIGN.md'), file(record()));
+  });
+  afterEach(() => {
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('passes with no folder', () => {
+    expect(main({ argv: [path.join(dir, 'DESIGN.md')] }).exitCode).toBe(0);
+  });
+
+  it('checks every record file in it, and fails on a bad one', () => {
+    fs.mkdirSync(path.join(dir, FOLDER));
+    fs.writeFileSync(path.join(dir, FOLDER, '100-good.md'), `${record()}\n`);
+    const good = main({ argv: [path.join(dir, 'DESIGN.md')] });
+    expect(good.exitCode).toBe(0);
+    expect(out(good)).toContain('100-good.md');
+    fs.writeFileSync(path.join(dir, FOLDER, '100-bad.md'), `${record('Title', 151)}\n`);
+    const bad = main({ argv: [path.join(dir, 'DESIGN.md')] });
+    expect(bad.exitCode).toBe(1);
+    expect(out(bad)).toContain('100-bad.md has 151 words');
+  });
+
+  it('fails anything in it that is not a record file: other names, a capital extension, a subfolder', () => {
+    for (const make of [
+      (d) => fs.writeFileSync(path.join(d, 'notes.txt'), 'not a record'),
+      (d) => fs.writeFileSync(path.join(d, '250-x.MD'), `${record('Title', 20, ['Why'])}\n`),
+      (d) => fs.writeFileSync(path.join(d, '250-x.markdown'), `${record()}\n`),
+      (d) => fs.mkdirSync(path.join(d, 'sub')),
+    ]) {
+      fs.rmSync(path.join(dir, FOLDER), { recursive: true, force: true });
+      fs.mkdirSync(path.join(dir, FOLDER));
+      make(path.join(dir, FOLDER));
+      expect(main({ argv: [path.join(dir, 'DESIGN.md')] }).exitCode).toBe(1);
+    }
+  });
+
+  it('fails a bad record file even when the design file passes, and the reverse', () => {
+    fs.mkdirSync(path.join(dir, FOLDER));
+    fs.writeFileSync(path.join(dir, FOLDER, '100-good.md'), `${record()}\n`);
+    fs.writeFileSync(path.join(dir, 'DESIGN.md'), file(record('Title', 151)));
+    expect(main({ argv: [path.join(dir, 'DESIGN.md')] }).exitCode).toBe(1);
   });
 });
 

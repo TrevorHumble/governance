@@ -192,7 +192,10 @@ if (-not $Lane -and (Get-OpenPr) -eq 0) {
 }
 
 # ---- Current with the default branch, then push, then the PR ----------------
-$fresh = @(& (Join-Path $PSScriptRoot 'check-freshness.ps1'))
+# Only a file both sides changed stops the ship. The PR's checks run on GitHub's merge with the
+# default branch at push time, and a later change to a file this branch never touched does not
+# run them again (owner, governance #243).
+$fresh = @(& (Join-Path $PSScriptRoot 'check-freshness.ps1') -OverlapOnly)
 if ($LASTEXITCODE -ne 0) { Stop-Ship "$($fresh -join ' ') Nothing was pushed or merged. Catch up, commit, and run ship again." }
 
 & git push -u origin $branch 2>&1 | Out-Null

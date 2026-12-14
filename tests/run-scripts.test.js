@@ -502,18 +502,33 @@ describe.skipIf(launcherMissing)(launcherMissing ? skipTitle('run-scripts') : 's
     expect(ghLog(repo)).not.toContain('/merge');
   });
 
-  it('stops before pushing when the branch is behind the default branch', () => {
-    const repo = shipRepo();
+  // Main moves on after the branch forked: `file` is what the later commit on main changes.
+  function mainMovesOn(repo, file) {
     git(repo.clone, ['checkout', '-q', 'main']);
-    write(repo.clone, 'later.txt', 'x');
+    write(repo.clone, file, 'later on main');
     git(repo.clone, ['add', '-A']);
     git(repo.clone, ['commit', '-q', '-m', 'later']);
     git(repo.clone, ['push', '-q', 'origin', 'main']);
     git(repo.clone, ['checkout', '-q', '42-x']);
+  }
+
+  it('ships a branch behind the default branch when main changed none of its files', () => {
+    const repo = shipRepo();
+    mainMovesOn(repo, 'later.txt');
+    const r = run(repo, repo.clone, 'ship.ps1', SHIP);
+    expect(r.code, r.err).toBe(0);
+    expect(r.out).not.toContain('OVERLAP');
+    expect(ghLog(repo)).toContain('/merge');
+  });
+
+  it('stops before pushing when main changed a file the branch also changed', () => {
+    const repo = shipRepo();
+    mainMovesOn(repo, 'change.txt');
     const r = run(repo, repo.clone, 'ship.ps1', SHIP);
     expect(r.code).toBe(1);
-    expect(r.err).toContain('commits behind');
+    expect(r.err).toContain('OVERLAP: change.txt');
     expect(git(repo.origin, ['branch', '--list', '42-x']).trim()).toBe('');
+    expect(ghLog(repo)).not.toContain('/merge');
   });
 
   it('a re-run after the merge only closes the issue, even with main ahead', () => {

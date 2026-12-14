@@ -12,7 +12,7 @@ A change is finished when every clause holds, not when it merges. The PR reviewe
 
 5. **Words match behavior.** The PR description, the issue and the in-app copy say only what the running app does. No placeholder control, no claim about a later PR.
 
-6. **Clean test run.** Tests run on a fresh tree that is current with the default branch, installed with the declared install command (`checkCommands.install` in `repo-profile.json`). CI's result beats a local pass. Every failing test gets a named cause before anyone dismisses it. A test that failed once and then passed is not a clean run.
+6. **Clean test run.** Tests run on a fresh tree that is current with the default branch when pushed, installed with the declared install command (`checkCommands.install` in `repo-profile.json`). CI's result beats a local pass. Every failing test gets a named cause before anyone dismisses it. A test that failed once and then passed is not a clean run.
 
 7. **Recorded omissions.** Anything left out on purpose, such as a deferred behavior, an edge case ruled out or a known limit, is written in the issue or PR with the reason. A reader can tell "we decided not to" from "we did not think of it".
 

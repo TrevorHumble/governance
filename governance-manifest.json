@@ -412,7 +412,8 @@
     "NORTH-STAR.md",
     "vendor/**",
     "reviewer-library.json",
-    "REPO-RULES.md"
+    "REPO-RULES.md",
+    "design/**"
   ],
   "classes": {
     ".claude/agents/**": "content",

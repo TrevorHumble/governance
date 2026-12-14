@@ -51,7 +51,7 @@ jobs:
       # merge_group event also reports whether the PR qualifies for the configuration lane.
       - name: Seats
         run: npm run check:seats
-      # Checks the shape and length of each record in the design file.
+      # Checks the shape and length of each record in the design file and the design/ folder.
       - name: Design records
         run: npm run check:design
       # Runs node directly, as below. A map in docCurrencyPaths must name docs that exist, and with
