@@ -103,10 +103,13 @@ function pushFileChange(siblingDir, relPath, content, message) {
   git(siblingDir, ['push', '-q', 'origin', 'main']);
 }
 
-function runCheck(cwd, touches) {
+function runCheck(cwd, touches, { overlapOnly = false } = {}) {
   const args = ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', isolatedScript()];
   if (touches) {
     args.push('-Touches', touches);
+  }
+  if (overlapOnly) {
+    args.push('-OverlapOnly');
   }
   const r = spawnSync(PS, args, { cwd, encoding: 'utf8' });
   return {
@@ -215,12 +218,68 @@ maybeDescribe('check-freshness.ps1', () => {
     expect(r.stdout).not.toContain('up to date');
   });
 
+  it('a branch that renames a file main edited overlaps on the old name, in both modes', () => {
+    const { cloneDir, siblingDir } = makeOriginAndClones();
+    pushFileChange(siblingDir, 'src/app.js', 'console.log("v2");\n', 'sibling edits app.js');
+    git(cloneDir, ['mv', 'src/app.js', 'src/main.js']);
+    git(cloneDir, ['commit', '-q', '-m', 'rename app.js']);
+    for (const overlapOnly of [false, true]) {
+      const r = runCheck(cloneDir, undefined, { overlapOnly });
+      expect(r.status).toBe(1);
+      expect(r.stdout).toContain('OVERLAP: src/app.js');
+    }
+  });
+
   it("empty -Touches value falls back to the branch's own diff, not a crash", () => {
     const { cloneDir, siblingDir } = makeOriginAndClones();
     pushEmptyCommits(siblingDir, 1, 'filler');
     const r = runCheck(cloneDir, '');
     expect(r.status).toBe(1);
     expect(r.stdout).toContain('1 commits behind origin/main');
+  });
+});
+
+// -OverlapOnly, the mode tools/ship.ps1 uses: only a shared file stops it.
+maybeDescribe('check-freshness.ps1 -OverlapOnly', () => {
+  it('behind with no overlap: still says how far behind, but exits 0', () => {
+    const { cloneDir, siblingDir } = makeOriginAndClones();
+    pushFileChange(siblingDir, 'src/other.js', 'other\n', 'sibling adds other.js');
+    writeFile(cloneDir, 'design/7-mine.md', 'mine\n');
+    git(cloneDir, ['add', '-A']);
+    git(cloneDir, ['commit', '-q', '-m', 'mine']);
+    const r = runCheck(cloneDir, undefined, { overlapOnly: true });
+    expect(r.status).toBe(0);
+    expect(r.stdout).toContain('1 commits behind origin/main');
+    expect(r.stdout).toContain('need not catch up');
+    expect(r.stdout).not.toContain('OVERLAP');
+  });
+
+  it('past MAX_DRIFT_COMMITS with no overlap: exits 0, the count is ignored on purpose', () => {
+    const { cloneDir, siblingDir } = makeOriginAndClones();
+    pushEmptyCommits(siblingDir, 11, 'filler');
+    const r = runCheck(cloneDir, undefined, { overlapOnly: true });
+    expect(r.status).toBe(0);
+    expect(r.stdout).toContain('11 commits behind origin/main');
+    expect(r.stdout).not.toContain('exceeds MAX_DRIFT_COMMITS');
+  });
+
+  it('a shared file still stops it, naming the file', () => {
+    const { cloneDir, siblingDir } = makeOriginAndClones();
+    pushFileChange(siblingDir, 'src/app.js', 'console.log("v2");\n', 'sibling edits app.js');
+    writeFile(cloneDir, 'src/app.js', 'console.log("mine");\n');
+    git(cloneDir, ['commit', '-q', '-am', 'mine']);
+    const r = runCheck(cloneDir, undefined, { overlapOnly: true });
+    expect(r.status).toBe(1);
+    expect(r.stdout).toContain('OVERLAP: src/app.js');
+  });
+
+  it('no merge base: fails closed, since no overlap could be read', () => {
+    const { cloneDir } = makeOriginAndClones();
+    git(cloneDir, ['checkout', '-q', '--orphan', 'unrelated']);
+    git(cloneDir, ['commit', '-q', '-m', 'unrelated root']);
+    const r = runCheck(cloneDir, undefined, { overlapOnly: true });
+    expect(r.status).toBe(1);
+    expect(r.stdout).toContain('no merge base');
   });
 });
 

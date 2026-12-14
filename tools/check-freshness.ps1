@@ -1,6 +1,6 @@
 # check-freshness: read-only staleness + overlap check, shared by the owner-review
-# path (README.md) and the build-session path (pipeline/steps/01-isolate.md,
-# .claude/skills/realign/SKILL.md). Rationale: DESIGN.md at the governance-v1 tag
+# path (README.md), tools/start-run.ps1, .claude/skills/realign/SKILL.md, and
+# tools/ship.ps1, which passes -OverlapOnly. Rationale: DESIGN.md at the governance-v1 tag
 # (items 10-11); the incident history behind this failure mode
 # lives in the wedding-scavenger-hunt repo's own DESIGN.md, not duplicated here.
 #
@@ -27,7 +27,15 @@ param(
   # the default branch are used instead (git diff --name-only <merge-base>), so a
   # bare `check-freshness.ps1` with no arguments still gives a meaningful
   # overlap answer for "what has THIS session changed."
-  [string]$Touches
+  [string]$Touches,
+  # -OverlapOnly: fail only on an OVERLAP line. A branch behind with no overlap
+  # still prints its "commits behind" line but exits 0, and MAX_DRIFT_COMMITS is
+  # ignored on purpose. tools/ship.ps1 passes it: the PR's checks run on GitHub's
+  # merge with the default branch, so a later change to a file the branch never
+  # touched is no reason to catch up and run them again (governance #243). Every
+  # other caller leaves it off and keeps the full freshness check. With the switch,
+  # a missing merge base fails closed, since no overlap could be read at all.
+  [switch]$OverlapOnly
 )
 
 # ---- Single-homed constants -------------------------------------------------
@@ -38,7 +46,8 @@ $RemoteDefault = "origin/$DefaultBranch"
 
 # MAX_DRIFT_COMMITS: the single source of truth for "how many commits behind
 # the default branch is tolerable before the sheer commit count becomes a hard
-# resync trigger on its own, even with no detected file overlap." Documented
+# resync trigger on its own, even with no detected file overlap." -OverlapOnly
+# skips this trigger on purpose (see the param above). Documented
 # HERE ONLY: no other file may also define this (a single-owned fact has exactly
 # one owner).
 $MAX_DRIFT_COMMITS = 10
@@ -46,9 +55,10 @@ $MAX_DRIFT_COMMITS = 10
 # CARVE_OUT_PATHS (append-only): paths whose overlap with the drift range never
 # counts as a hard resync/collision trigger, because two writers both appending
 # to them in the same drift window cannot corrupt each other's entries. Only
-# BUILDLOG.md qualifies today; governance files (standards/, pipeline/, DESIGN.md,
+# BUILDLOG.md qualifies today. Governance files (standards/, pipeline/, DESIGN.md,
 # .claude/, etc.) are deliberately NOT carved out, since they can carry real
-# behavioral drift an overlap must still flag.
+# behavioral drift an overlap must still flag. Builds keep off shared logs by
+# writing one file each instead (buildlog/ fragments, design/ records).
 $CARVE_OUT_PATHS = @('BUILDLOG.md')
 
 # Test-CarvedOut -- true when $RelativePath is on the append-only carve-out
@@ -115,6 +125,10 @@ if ($MyInvocation.InvocationName -ne '.') {
   # (covers committed AND uncommitted changes on the branch, a session mid-run may
   # not have committed yet).
   $mergeBase = "$(& git merge-base $RemoteDefault HEAD 2>$null)".Trim()
+  if ($OverlapOnly -and -not $mergeBase) {
+    Write-Output "could not check overlap: this branch has no merge base with $RemoteDefault (a shallow clone or unrelated history). Fetch the full history and re-run."
+    exit 1
+  }
   $explicitTouches = @()
   if ($Touches) {
     $explicitTouches = @($Touches -split ',\s*' | ForEach-Object { $_.Trim() } | Where-Object { $_ })
@@ -128,16 +142,24 @@ if ($MyInvocation.InvocationName -ne '.') {
   if ($explicitTouches.Count -gt 0) {
     $touchFiles = $explicitTouches
   } elseif ($mergeBase) {
-    $touchFiles = @(& git diff --name-only $mergeBase 2>$null | Where-Object { $_ })
+    $touchFiles = @(& git diff --name-only --no-renames $mergeBase 2>$null | Where-Object { $_ })
+    $touchFailed = ($LASTEXITCODE -ne 0)
   } else {
     $touchFiles = @()
   }
 
   # Drift files: everything the remote default branch changed since this branch's fork
-  # point: the "branch-point..remote-default" range the issue names.
+  # point: the "branch-point..remote-default" range the issue names. --no-renames on
+  # both diffs lists a rename as its old and new paths, so a branch that renames a
+  # file the default branch edited still overlaps on the old name.
   $driftFiles = @()
   if ($mergeBase) {
-    $driftFiles = @(& git diff --name-only $mergeBase $RemoteDefault 2>$null | Where-Object { $_ })
+    $driftFiles = @(& git diff --name-only --no-renames $mergeBase $RemoteDefault 2>$null | Where-Object { $_ })
+    if ($OverlapOnly -and ($touchFailed -or $LASTEXITCODE -ne 0)) {
+      # An empty list from a failed diff would read as no overlap, so fail closed.
+      Write-Output 'could not check overlap: git diff failed. Re-run once git works here.'
+      exit 1
+    }
   }
 
   $overlap = @(Get-OverlapFiles -DriftFiles $driftFiles -TouchFiles $touchFiles)
@@ -157,6 +179,10 @@ if ($MyInvocation.InvocationName -ne '.') {
     Write-Output "$behind commits behind $RemoteDefault, resync (git pull, or re-fetch this worktree's base) before trusting this checkout."
     if ($ahead -gt 0) {
       Write-Output "(Also $ahead local commit(s) $RemoteDefault does not have.)"
+    }
+    if ($OverlapOnly) {
+      Write-Output 'No touched file changed there, so this branch need not catch up (-OverlapOnly).'
+      exit 0
     }
     if ($behind -gt $MAX_DRIFT_COMMITS) {
       Write-Output "$behind exceeds MAX_DRIFT_COMMITS ($MAX_DRIFT_COMMITS): the commit count alone is now a hard trigger, independent of the overlap check above."

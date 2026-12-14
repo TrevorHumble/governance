@@ -233,6 +233,23 @@ function runAdditiveCase(parentManifest, childManifest, childTrackedFilesOrUndef
 }
 
 maybeDescribe('Test-IsAdditiveManifestDiff, via Get-SyncClassification (issue #53)', () => {
+  // The real manifest against a child that lacks only its last excludedPaths entry, which is what
+  // a child one sync behind holds (Flatland, before design/** was appended, #243). An entry added
+  // mid-array would make every child's next sync a structure change that withholds every file.
+  it('the real manifest, its last excludedPaths entry appended, reaches a child as content', () => {
+    const parent = JSON.parse(
+      fs.readFileSync(path.join(__dirname, '..', 'governance-manifest.json'), 'utf8')
+    );
+    // design/** (#243) is the last entry, so the child below is the real one-sync-behind list. A later
+    // append moves this expectation to the new last entry.
+    expect(parent.excludedPaths.at(-1)).toBe('design/**');
+    const child = Object.assign({}, parent, {
+      excludedPaths: parent.excludedPaths.slice(0, -1),
+    });
+    const c = runAdditiveCase(parent, child, ['DESIGN.md', 'tools/check-freshness.ps1']);
+    expect(c.RunClass).toBe('content');
+  });
+
   it('additive with no collision classifies content', () => {
     const child = baseAdditiveManifest();
     const parent = Object.assign({}, child, {

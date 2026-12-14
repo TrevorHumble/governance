@@ -2,7 +2,7 @@
 
 The parent governance repo. It holds the pipeline, the standards, the agents, the skills, the hooks and the checks that every repo of ours builds under. Child repos pull it in; this repo is the one place a shared rule changes.
 
-For agents: `AGENTS.md`. For why things are the way they are: `DESIGN.md`.
+For agents: `AGENTS.md`. For why things are the way they are: `DESIGN.md` and `design/`.
 
 ## Adopting it in a child repo
 
@@ -36,7 +36,7 @@ npm run check:design
 
 - `AGENTS.md`, `CLAUDE.md`: the rules for agents.
 - `NORTH-STAR.md`: the owner's goals.
-- `DESIGN.md`: the design records.
+- `DESIGN.md` and `design/`: the design records, a new one in its own file.
 - `definition-of-done.md`, `owner-declines.md`: when a change is finished, and what the owner has already declined.
 - `pipeline/`: the twelve steps and the report template.
 - `standards/`: shared standards.
