@@ -49,7 +49,7 @@ Write the answer under `## Decisions` in the run note: `Security review: ran, <c
 
 ## PR reviewer
 
-Then start one fresh PR reviewer with `reviewing-prs`. Hand over the issue and a neutral summary, not your reasoning: `standards/reviewing.md` § "Independence". Put the specialists' blockers and re-checks in the briefing. Add the summary lines of `checkCommands.test` (`repo-profile.json`) run on the reviewed tree, since the reviewer has no shell.
+Then start one fresh PR reviewer with `reviewing-prs`. Hand over the issue and a neutral summary, not your reasoning: `standards/reviewing.md` § "Independence". Put the specialists' blockers and re-checks in the briefing. Add the output, or "none", of the tests the change adds or touches, on the reviewed tree. `checkCommands.test` waits for step 11.
 
 Start no review until the issue has a `## Notes` heading, even a heading over "none". Put the notes in the briefing, with the run note's `Asked:` lines verbatim (or "none"), and ask for one ruling line per note (`reviewing-prs`, "Issue notes").
 
@@ -57,7 +57,7 @@ On a FAIL, fix every `blocker:` and answer every `question:`, then re-check per 
 
 ## Review evidence
 
-Put `Reviewed tree: <id>` in each briefing, the id from `npm run check:evidence -- --tree`, and ask the reviewer to repeat the id as the reply's first line. Save the reply under `.review_state/` and accept a PASS only if `npm run check:evidence -- <file>` passes. The check fails when the code changed after the review or a cited `file:line` does not exist: fix the cause, then review again.
+Put `Reviewed tree: <id>` in each briefing, the id from `npm run check:evidence -- --tree`, and ask the reviewer to repeat the id as the reply's first line. Save the reply under `.review_state/` and accept a PASS only if `npm run check:evidence -- <file>` passes. If it fails, fix and re-review.
 
 Run the check on the reviewed tree, before any `minor:` fixes. Those fixes then go in per `standards/reviewing.md`, with no re-check: the standing exception to id matching.
 

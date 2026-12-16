@@ -52,6 +52,9 @@ try {
 
 $defaultBranch = Get-RepoProfileValue -Field 'defaultBranch'
 # The checks a merge waits for. GitHub refuses a merge while a required one is still running.
+# The job that runs the tests must be listed, and must never skip on a build's pull request: a skip
+# counts as green, and no earlier step runs the full set. GitHub also skips a job when one it needs
+# fails, so a tests job with needs: lists that other job too.
 $requiredChecks = @(Get-RepoProfileValue -Field 'ciCheckNames' -Default @('build'))
 $branch = "$(& git rev-parse --abbrev-ref HEAD 2>$null)".Trim()
 if (-not $branch -or $branch -eq 'HEAD') { Stop-Ship 'not on a branch.' }
@@ -105,7 +108,7 @@ function Wait-Green([string]$Sha) {
       })
     $red = @($runs | Where-Object { $_.Status -eq 'completed' -and @('success', 'skipped', 'neutral') -notcontains $_.Conclusion })
     if ($red.Count -gt 0) {
-      Stop-Ship "the $($red[0].Name) check finished $($red[0].Conclusion) on $($Sha.Substring(0, 7)): $($red[0].Url). Nothing was merged. Fix the cause, commit, and run ship again."
+      Stop-Ship "the $($red[0].Name) check finished $($red[0].Conclusion) on $($Sha.Substring(0, 7)): $($red[0].Url). Nothing was merged. Fix the cause as pipeline/steps/11-ship.md says, commit, and run ship again."
     }
     $running = @($runs | Where-Object { $_.Status -ne 'completed' } | ForEach-Object { $_.Name })
     $seen = @($runs | ForEach-Object { $_.Name })
