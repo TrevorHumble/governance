@@ -369,6 +369,7 @@ describe.skipIf(launcherMissing)(launcherMissing ? skipTitle('run-scripts') : 's
     expect(r.code).toBe(1);
     expect(r.err).toContain('failure');
     expect(r.err).toContain('https://ci/9');
+    expect(r.err).toContain('as pipeline/steps/11-ship.md says');
     expect(ghLog(repo)).not.toContain('/merge');
     expect(ghLog(repo)).not.toMatch(/issues\/\d+ -f state=closed/);
   });
