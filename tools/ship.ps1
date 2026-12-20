@@ -4,13 +4,17 @@
 #   ship.ps1 -Issue 194 -Title "Start and ship a run with one command each" -Entry "<buildlog detail>"
 #   ship.ps1 -Lane -Body "<check:seats output>" [-Issue 111]    # configuration lane: stops at green
 #   ship.ps1 -Lane -Merge                                         # after the owner's yes in chat
+#   ship.ps1 -Issue 194 -Merge                                    # a build with calls, after his merge
 #
 # A build: stops while the run note's "## Decisions" holds an "- Asked:" line with no "Answer:",
-# then copies that section into the PR body, pushes, opens the PR (or
-# reuses the open one), writes and checks buildlog/<N>-<PR>.md, waits for every required check
-# (ciCheckNames in repo-profile.json) on the head commit to finish green, squash-merges, and closes
-# the issue. Red stops it and names the check; run it again after the fix and it picks up where it
-# stopped.
+# then copies that section into the PR body, pushes, opens the PR (or reuses the open one and
+# refreshes its body), writes and checks buildlog/<N>-<PR>.md, and waits for every required check
+# (ciCheckNames in repo-profile.json) on the head commit to finish green. With no "- Call:" line it
+# then squash-merges and closes the issue. With one it stops there, exit 0, on an "owner:" line: the
+# owner reads the calls first (#251). The -Merge run merges only when every Call line carries
+# "Owner: merge <sha>" naming the PR's head commit, so a send-back that moves the branch needs a
+# fresh merge. Red stops it and names the check; run it again after the fix and it picks up where
+# it stopped.
 #
 # The lane: no decision lines, no buildlog fragment, never closes an issue (the standing #111 stays
 # open), and merges only on the separate -Lane -Merge run. -Issue there only adds an "Issue: #N"
@@ -19,7 +23,7 @@
 #
 # GitHub calls go through REST (`gh api`) only, as .claude/skills/github-write/SKILL.md says. The run
 # note is read from .run_state/ at the project root, where tools/start-run.ps1 writes it.
-# Exit 0: done (or, for the lane, green and waiting for the owner). Exit 1: stopped; the output says why.
+# Exit 0: done, or green and waiting for the owner (the lane, or a build with calls). Exit 1: stopped; the output says why.
 # Windows PowerShell 5.1-compatible.
 param(
   [int]$Issue = 0,
@@ -42,7 +46,7 @@ function Stop-Ship([string]$Message) {
 if ((Get-RepoProfileValue -Field 'shipMode' -Default 'pr') -eq 'direct') {
   Stop-Ship 'shipMode is direct, so there is no PR to ship. Follow the direct-mode paragraph in pipeline/steps/11-ship.md.'
 }
-if ($Merge -and -not $Lane) { Stop-Ship '-Merge is only for the configuration lane (-Lane -Merge). A build merges on green by itself.' }
+if ($Merge -and -not $Lane -and $Issue -le 0) { Stop-Ship '-Merge needs -Lane, or -Issue <N> for a build whose calls the owner said merge to.' }
 
 try {
   $gh = Resolve-GhPath -ProfileGhPath (Get-RepoProfileValue -Field 'ghPath')
@@ -140,6 +144,93 @@ function Merge-Pr([int]$Pr, [string]$Sha) {
   Write-Output "merged: PR #$Pr at $($Sha.Substring(0, 7))"
 }
 
+# A Call line, loosely: a bold label or another bullet still holds the merge, so a slip fails closed.
+$callLine = '^\s*[-*+]\s*\W*Call\W*:'
+
+# The PR body as the run note's Decisions section says it now, with the issue line. Sent from a
+# file: decision lines often hold a double quote, which Invoke-Gh refuses in an argument.
+function Get-BuildBody {
+  $commonDir = "$(& git rev-parse --path-format=absolute --git-common-dir 2>$null)".Trim()
+  $note = Join-Path (Join-Path (Split-Path $commonDir -Parent) '.run_state') "$Issue.md"
+  if (-not (Test-Path -LiteralPath $note)) { Stop-Ship "no run note at $note." }
+  $inDecisions = $false
+  $lines = @()
+  foreach ($line in @(Get-Content -LiteralPath $note -Encoding utf8)) {
+    if ($line -match '^##\s') { $inDecisions = ($line -match '^##\s+Decisions\s*$'); continue }
+    if ($inDecisions) { $lines += $line }
+  }
+  $text = ($lines -join "`n").Trim()
+  if (-not $text) { Stop-Ship "the Decisions section of $note is empty. Write the decision lines there first (the implementing skill)." }
+  # An Asked: line holds the merge until his answer is on it (the implementing skill).
+  $open = @($lines | Where-Object { $_ -match '^\s*-\s*Asked:' -and $_ -cnotmatch 'Answer:\s*\S' })
+  if ($open.Count -gt 0) {
+    Stop-Ship "the run note has a question to the owner with no answer: $($open[0].Trim()) Ask the owner and add his answer, then run ship again. Nothing was merged."
+  }
+  return [PSCustomObject]@{ Text = "$text`n`nIssue: #$Issue"; Calls = @($lines | Where-Object { $_ -match $callLine }) }
+}
+
+function Set-PrBody([int]$Pr, [string]$Text) {
+  $file = [System.IO.Path]::GetTempFileName()
+  [System.IO.File]::WriteAllText($file, $Text)
+  $null = Invoke-Gh "updating PR #$Pr's body" @('api', '-X', 'PATCH', "repos/{owner}/{repo}/pulls/$Pr", '-F', "body=@$file")
+  Remove-Item -LiteralPath $file -ErrorAction SilentlyContinue
+}
+
+function Close-Issue {
+  $null = Invoke-Gh "closing #$Issue" @('api', '-X', 'PATCH', "repos/{owner}/{repo}/issues/$Issue", '-f', 'state=closed', '-f', 'state_reason=completed')
+  Write-Output "closed: #$Issue"
+}
+
+# A re-run after the merge only closes the issue. Checked before freshness and the push: once
+# merged, main holds this branch's files, so freshness would report an overlap, and the branch may
+# already be deleted on GitHub.
+function Exit-IfShipped {
+  $merged = Invoke-Gh 'looking for a merged PR' @('api', "repos/{owner}/{repo}/pulls?head={owner}:$branch&state=closed", '--jq', '[.[] | select(.merged_at != null)][0].number // empty')
+  if ($merged -match '^\d+$') {
+    Write-Output "already shipped: PR #$merged merged."
+    Close-Issue
+    exit 0
+  }
+}
+
+# Only a file both sides changed stops the ship. The PR's checks run on GitHub's merge with the
+# default branch at push time, and a later change to a file this branch never touched does not
+# run them again (owner, governance #243). A build with calls can wait hours for the owner, so its
+# -Merge run asks again.
+function Assert-NoOverlap([string]$Route = 'Catch up, commit, and run ship again.') {
+  $fresh = @(& (Join-Path $PSScriptRoot 'check-freshness.ps1') -OverlapOnly)
+  if ($LASTEXITCODE -ne 0) { Stop-Ship "$($fresh -join ' ') Nothing was pushed or merged. $Route" }
+}
+
+# The end of every build merge, once the pinned head is green: merge, close.
+function Complete-BuildMerge([int]$Pr, [string]$Sha) {
+  Merge-Pr $Pr $Sha
+  Close-Issue
+  exit 0
+}
+
+# ---- A build with calls, second run: merge after the owner's merge ----------
+if ($Merge -and -not $Lane) {
+  $build = Get-BuildBody
+  if ($build.Calls.Count -eq 0) { Stop-Ship 'the run note has no Call line, so there is nothing for -Merge to wait on. Run ship without -Merge.' }
+  $pr = Get-OpenPr
+  if ($pr -eq 0) { Exit-IfShipped; Stop-Ship "no open PR for $branch." }
+  $sha = Get-PinnedHead $pr
+  $short = $sha.Substring(0, 7)
+  # Any "Owner: merge <sha>" on the line may name the head; an older one stays harmless.
+  $unsaid = @($build.Calls | Where-Object {
+      $line = $_
+      -not @([regex]::Matches($line, '(?i)Owner:\s*merge\s+([0-9a-f]{7,40})\b') | Where-Object { $sha.StartsWith($_.Groups[1].Value.ToLower()) })
+    })
+  if ($unsaid.Count -gt 0) {
+    Stop-Ship "this call has no merge from the owner for $($short): $($unsaid[0].Trim()) Show him the notes (pipeline/steps/11-ship.md); after his merge in chat, add 'Owner: merge $short' to each Call line and run again. Nothing was merged."
+  }
+  Assert-NoOverlap 'Catch up, commit, run ship without -Merge, and show the owner the calls again: his merge named the old head.'
+  Set-PrBody $pr $build.Text
+  Wait-Green $sha
+  Complete-BuildMerge $pr $sha
+}
+
 # ---- The lane, second run: merge after the owner's yes ----------------------
 if ($Lane -and $Merge) {
   $pr = Get-OpenPr
@@ -160,46 +251,18 @@ if ($Lane) {
   if ($Issue -le 0) { Stop-Ship '-Issue <N> is required for a build.' }
   if (-not "$Title".Trim()) { Stop-Ship '-Title is required: the PR title.' }
   if (-not "$Entry".Trim()) { Stop-Ship '-Entry is required: the buildlog detail after the summary (buildlog/README.md).' }
-  $commonDir = "$(& git rev-parse --path-format=absolute --git-common-dir 2>$null)".Trim()
-  $note = Join-Path (Join-Path (Split-Path $commonDir -Parent) '.run_state') "$Issue.md"
-  if (-not (Test-Path -LiteralPath $note)) { Stop-Ship "no run note at $note." }
-  $inDecisions = $false
-  $decisions = @()
-  foreach ($line in @(Get-Content -LiteralPath $note -Encoding utf8)) {
-    if ($line -match '^##\s') { $inDecisions = ($line -match '^##\s+Decisions\s*$'); continue }
-    if ($inDecisions) { $decisions += $line }
-  }
-  $bodyText = ($decisions -join "`n").Trim()
-  if (-not $bodyText) { Stop-Ship "the Decisions section of $note is empty. Write the decision lines there first (the implementing skill)." }
-  # An Asked: line holds the merge until his answer is on it (the implementing skill).
-  $open = @($decisions | Where-Object { $_ -match '^\s*-\s*Asked:' -and $_ -cnotmatch 'Answer:\s*\S' })
-  if ($open.Count -gt 0) {
-    Stop-Ship "the run note has a question to the owner with no answer: $($open[0].Trim()) Ask the owner and add his answer, then run ship again. Nothing was merged."
-  }
-  $bodyText = "$bodyText`n`nIssue: #$Issue"
+  $build = Get-BuildBody
+  $bodyText = $build.Text
 }
 
 $dirty = "$(& git status --porcelain)".Trim()
 if ($dirty) { Stop-Ship 'the worktree has uncommitted changes. Commit them first (step 10).' }
 
-# ---- Already shipped? A re-run after the merge only closes the issue ---------
-# Checked before freshness and the push: once merged, main holds this branch's files, so freshness
-# would report an overlap, and the branch may already be deleted on GitHub.
-if (-not $Lane -and (Get-OpenPr) -eq 0) {
-  $merged = Invoke-Gh 'looking for a merged PR' @('api', "repos/{owner}/{repo}/pulls?head={owner}:$branch&state=closed", '--jq', '[.[] | select(.merged_at != null)][0].number // empty')
-  if ($merged -match '^\d+$') {
-    $null = Invoke-Gh "closing #$Issue" @('api', '-X', 'PATCH', "repos/{owner}/{repo}/issues/$Issue", '-f', 'state=closed', '-f', 'state_reason=completed')
-    Write-Output "already shipped: PR #$merged merged; #$Issue closed."
-    exit 0
-  }
-}
+# ---- Already shipped? ---------------------------------------------------------
+if (-not $Lane -and (Get-OpenPr) -eq 0) { Exit-IfShipped }
 
 # ---- Current with the default branch, then push, then the PR ----------------
-# Only a file both sides changed stops the ship. The PR's checks run on GitHub's merge with the
-# default branch at push time, and a later change to a file this branch never touched does not
-# run them again (owner, governance #243).
-$fresh = @(& (Join-Path $PSScriptRoot 'check-freshness.ps1') -OverlapOnly)
-if ($LASTEXITCODE -ne 0) { Stop-Ship "$($fresh -join ' ') Nothing was pushed or merged. Catch up, commit, and run ship again." }
+Assert-NoOverlap
 
 & git push -u origin $branch 2>&1 | Out-Null
 if ($LASTEXITCODE -ne 0) { Stop-Ship "git push of $branch failed." }
@@ -218,6 +281,7 @@ if ($pr -eq 0) {
   Write-Output "PR: #$pr opened"
 } else {
   Write-Output "PR: #$pr (already open)"
+  if (-not $Lane) { Set-PrBody $pr $bodyText }
 }
 
 # ---- The buildlog fragment (builds only) ------------------------------------
@@ -255,7 +319,11 @@ if ($Lane) {
   exit 0
 }
 
-Merge-Pr $pr $sha
-$null = Invoke-Gh "closing #$Issue" @('api', '-X', 'PATCH', "repos/{owner}/{repo}/issues/$Issue", '-f', 'state=closed', '-f', 'state_reason=completed')
-Write-Output "closed: #$Issue"
-exit 0
+# A run with calls waits here for the owner (#251, pipeline/steps/11-ship.md).
+if ($build.Calls.Count -gt 0) {
+  $short = $sha.Substring(0, 7)
+  Write-Output "owner: PR #$pr is green at $short and holds $($build.Calls.Count) call(s). Send the owner the notes (pipeline/steps/11-ship.md); after his merge in chat, add 'Owner: merge $short' to each Call line and run: tools/ship.ps1 -Issue $Issue -Merge"
+  exit 0
+}
+
+Complete-BuildMerge $pr $sha

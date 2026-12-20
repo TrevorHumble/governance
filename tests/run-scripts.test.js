@@ -590,6 +590,105 @@ describe.skipIf(launcherMissing)(launcherMissing ? skipTitle('run-scripts') : 's
     expect(ghLog(repo)).toContain('pulls/77/merge');
   });
 
+  // #251: a run with calls stops at green; only -Merge with his merge on this head merges it.
+  const CALL = 'Changed the thing.\n- Call: kept the label "Edit"';
+  const MERGE = ['-Issue', '42', '-Merge'];
+
+  it('stops at green when the run holds a call, and merges nothing', () => {
+    const repo = shipRepo(CALL);
+    const r = run(repo, repo.clone, 'ship.ps1', SHIP);
+    expect(r.code, r.err).toBe(0);
+    expect(r.out).toContain('owner: PR #77 is green at');
+    expect(r.out).toContain('-Issue 42 -Merge');
+    expect(r.out).not.toContain('closed:');
+    expect(ghLog(repo)).not.toContain('/merge');
+    expect(ghLog(repo)).not.toMatch(/issues\/42 -f state=closed/);
+  });
+
+  // The head -Merge pins, which is the last commit the build run pushed.
+  function shippedHead(repo, decisions) {
+    run(repo, repo.clone, 'ship.ps1', SHIP);
+    const head = git(repo.clone, ['rev-parse', 'HEAD']).trim();
+    write(
+      repo.clone,
+      '.run_state/42.md',
+      `# 42 x\n\nStep: 11.\n\n## Decisions\n\n${decisions(head.slice(0, 7))}\n`
+    );
+    return head;
+  }
+
+  // One case per test: each starts two PowerShell runs, which fits the per-test timeout.
+  it.each([
+    ['no merge', () => CALL],
+    ['a send-back', () => `${CALL} Owner: change the label`],
+    ['a stale head', () => `${CALL} Owner: merge 0000000`],
+    [
+      'a second call with no merge',
+      (sha) => `- Call: renamed the step Owner: merge ${sha}\n${CALL}`,
+    ],
+  ])('-Merge refuses %s, and names the call', (_, decisions) => {
+    const repo = shipRepo(CALL);
+    shippedHead(repo, decisions);
+    const r = run(repo, repo.clone, 'ship.ps1', MERGE, { STUB_OPEN_PR: '77' });
+    expect(r.code).toBe(1);
+    expect(r.err).toContain('Call: kept the label');
+    expect(r.err).toContain('Nothing was merged');
+    expect(ghLog(repo)).not.toContain('/merge');
+  });
+
+  it('a bold Call label still holds the merge', () => {
+    const repo = shipRepo('Changed the thing.\n- **Call:** kept the label');
+    const r = run(repo, repo.clone, 'ship.ps1', SHIP);
+    expect(r.code, r.err).toBe(0);
+    expect(r.out).toContain('owner: PR #77');
+    expect(ghLog(repo)).not.toContain('/merge');
+  });
+
+  it('-Merge refreshes the PR body and merges once each call carries his merge on this head', () => {
+    const repo = shipRepo(CALL);
+    const head = shippedHead(repo, (sha) => `${CALL} Owner: merge ${sha}`);
+    const r = run(repo, repo.clone, 'ship.ps1', MERGE, { STUB_OPEN_PR: '77' });
+    expect(r.code, r.err).toBe(0);
+    const log = ghLog(repo);
+    expect(log).toMatch(/-X PATCH repos\/\{owner\}\/\{repo\}\/pulls\/77 -F body=@/);
+    expect(log.indexOf('pulls/77 -F body')).toBeLessThan(log.indexOf('/merge'));
+    expect(log).toContain(`pulls/77/merge -f merge_method=squash -f sha=${head}`);
+    expect(log).toMatch(/issues\/42 -f state=closed/);
+  });
+
+  it('-Merge takes a second round: an older merge on the line does not hide the new one', () => {
+    const repo = shipRepo(CALL);
+    shippedHead(repo, (sha) => `${CALL} Owner: merge 0000000 Owner: merge ${sha.toUpperCase()}`);
+    const r = run(repo, repo.clone, 'ship.ps1', MERGE, { STUB_OPEN_PR: '77' });
+    expect(r.code, r.err).toBe(0);
+    expect(ghLog(repo)).toContain('pulls/77/merge');
+  });
+
+  it('-Merge refuses a run with no call', () => {
+    const none = shipRepo();
+    shippedHead(none, () => 'Changed the thing.');
+    const r = run(none, none.clone, 'ship.ps1', MERGE, { STUB_OPEN_PR: '77' });
+    expect(r.code).toBe(1);
+    expect(r.err).toContain('no Call line');
+  });
+
+  it('-Merge stops when main changed a file the branch changed', () => {
+    const repo = shipRepo(CALL);
+    shippedHead(repo, (sha) => `${CALL} Owner: merge ${sha}`);
+    mainMovesOn(repo, 'change.txt');
+    const m = run(repo, repo.clone, 'ship.ps1', MERGE, { STUB_OPEN_PR: '77' });
+    expect(m.code).toBe(1);
+    expect(m.err).toContain('OVERLAP: change.txt');
+    expect(ghLog(repo)).not.toContain('/merge');
+  });
+
+  it('a re-run with the PR open refreshes its body from the run note', () => {
+    const repo = shipRepo();
+    const r = run(repo, repo.clone, 'ship.ps1', SHIP, { STUB_OPEN_PR: '77' });
+    expect(r.code, r.err).toBe(0);
+    expect(ghLog(repo)).toMatch(/-X PATCH repos\/\{owner\}\/\{repo\}\/pulls\/77 -F body=@/);
+  });
+
   it('refuses a stub entry, removes the fragment, and merges nothing', () => {
     const repo = shipRepo();
     const r = run(repo, repo.clone, 'ship.ps1', [
@@ -633,11 +732,9 @@ describe.skipIf(launcherMissing)(launcherMissing ? skipTitle('run-scripts') : 's
     expect(ghLog(repo)).not.toMatch(/issues\/\d+ -f state=closed/);
   });
 
-  it('refuses -Merge without -Lane, and shipMode direct', () => {
+  it('refuses -Merge with neither -Lane nor -Issue, and shipMode direct', () => {
     const repo = shipRepo();
-    expect(run(repo, repo.clone, 'ship.ps1', [...SHIP, '-Merge']).err).toContain(
-      'only for the configuration lane'
-    );
+    expect(run(repo, repo.clone, 'ship.ps1', ['-Merge']).err).toContain('-Merge needs -Lane');
     const direct = shipRepo(undefined, { shipMode: 'direct' });
     const r = run(direct, direct.clone, 'ship.ps1', SHIP);
     expect(r.code).toBe(1);
