@@ -32,7 +32,7 @@ Run these twelve steps in order. Each line says what the step is for and what it
 8. **Implement** (`pipeline/steps/08-implement.md`). You build what the issue asks, by the `implementing` skill. Hands on: the change.
 9. **PR review** (`pipeline/steps/09-pr-review.md`). Review, fix, and re-check until it passes. Hands on: a passing change.
 10. **Commit** (`pipeline/steps/10-commit.md`). Commit the change, naming the issue. Hands on: a commit.
-11. **Ship** (`pipeline/steps/11-ship.md`). Open the PR and merge it on green. Hands on: a merged change.
+11. **Ship** (`pipeline/steps/11-ship.md`). Open the PR; merge on green, or on the owner's merge for calls. Hands on: a merged change.
 12. **Report** (`pipeline/steps/12-report.md`). Tell the owner what happened and what needs them, using `pipeline/report-template.md`. Hands on: the report.
 
 ## The configuration lane

@@ -7,7 +7,7 @@ metadata:
 
 # Working autonomously
 
-The owner is away. Do not wait and do not stop. Finish what can be finished.
+The owner is away. Wait only where ship stops. Finish what can be finished.
 
 ## Decide what you may
 
