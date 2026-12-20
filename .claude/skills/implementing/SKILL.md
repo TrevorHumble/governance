@@ -23,7 +23,7 @@ Read every prior-art path the issue names, and reuse what is there. Before you c
 
 Technical calls inside the criteria are yours (`standards/deciding.md`, "Decide from the goals"). Would a typical user expect it to work? Then build it: a slug that mangles punctuation is a bug, not a follow-up.
 
-Ask the owner as `AGENTS.md`, "Working together", says: in chat, the moment you find it. Log an ask whose answer could change this change as `- Asked: <question>` under `## Decisions` in the run note, add `Answer: <his words>` to that line when he replies, and keep building what does not wait on it; ship stops while one has no answer. Log any other ask, dated, in the issue's note, with his answer; step 11 makes an open one a Call. Before a trade-off reaches him, look for the design that keeps both. A call near his ground that you make with some doubt gets a `- Call: <what and why>` line, which holds the merge (step 11); every other decision is a plain line.
+Ask the owner as `AGENTS.md`, "Working together", says: in chat, the moment you find it. Log an ask whose answer could change this change as `- Asked: <question>` under `## Decisions` in the run note, add `Answer: <his words>` to that line when he replies, and keep building what does not wait on it; ship stops while one has no answer. Log any other ask, dated, in the issue's note, with his answer. Before a trade-off reaches him, look for the design that keeps both. A call near his ground made with some doubt, an open ask or a known gap gets a `- Call: <what and why>` line when found, which holds the merge (step 11); every other decision is a plain line.
 
 ## Write it down
 

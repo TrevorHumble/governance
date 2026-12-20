@@ -1,6 +1,6 @@
 # 11-ship
 
-Write each "For you" item (step 12) as a `- Call:` line in `## Decisions`, then run `tools/ship.ps1 -Issue <N> -Title "<title>" -Entry "<what shipped, why, what review found>"` (`buildlog/README.md`). It opens the PR with your decision lines and buildlog fragment and, on green, merges and closes the issue, or, with calls, stops on an `owner:` line. Send him the calls and PR link; chirp, notify, wait. On "merge", add `Owner: merge <sha7>` to each and run `tools/ship.ps1 -Issue <N> -Merge`. Any other reply goes back to step 08, never onto the line; the Call stays, rewritten. Report once merged.
+Run `tools/ship.ps1 -Issue <N> -Title "<title>" -Entry "<what shipped, why, what review found>"`. Once the newest PR review holds `Owner list: checked` (step 09), it opens the PR with your decision lines and buildlog fragment and, on green, merges and closes the issue, or, with calls, stops on an `owner:` line. Send him the calls and PR link; chirp, notify, wait. On "merge", add `Owner: merge <sha7>` to each and run `tools/ship.ps1 -Issue <N> -Merge`. Any other reply goes back to step 08, never onto the line; the Call stays, rewritten. Report once merged.
 
 If it stops red, fix what it names, send any fix beyond formatting, alone, to the PR reviewer and step 09's security triggers, and rerun; it never merges red.
 

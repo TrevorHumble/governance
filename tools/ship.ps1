@@ -202,6 +202,38 @@ function Assert-NoOverlap([string]$Route = 'Catch up, commit, and run ship again
   if ($LASTEXITCODE -ne 0) { Stop-Ship "$($fresh -join ' ') Nothing was pushed or merged. $Route" }
 }
 
+# The PR reviewer checks the owner's list (the Call lines) against the whole record and ends each
+# reply with "Owner list: checked" (#254, reviewing-prs). Only this issue's newest PR review counts:
+# .review_state/<Issue>-pr-<round>.md, rounds compared as numbers, any other name ignored, so a
+# re-check that dropped the line, or another issue's reply, never passes. Each "missing:" line it
+# names must have become a Call, or the thing would reach the owner after the merge. The first line
+# follows echoedTree in scripts/check-review-evidence-core.js. The saved reply is the agent's copy,
+# as for check:evidence.
+function Assert-OwnerListChecked([int]$Calls) {
+  $dir = Join-Path (Get-Location) '.review_state'
+  $pattern = "^$Issue-pr-(\d+)\.md$"
+  $newest = @(Get-ChildItem -LiteralPath $dir -File -ErrorAction SilentlyContinue |
+      Where-Object { $_.Name -match $pattern } |
+      Sort-Object { [int]([regex]::Match($_.Name, $pattern).Groups[1].Value) } |
+      Select-Object -Last 1)
+  if ($newest.Count -eq 0) {
+    Stop-Ship "no saved PR review at .review_state/$Issue-pr-<round>.md, so nobody checked the owner's list. Run the PR reviewer (pipeline/steps/09-pr-review.md) and save its reply there. Nothing was merged."
+  }
+  $lines = @(Get-Content -LiteralPath $newest[0].FullName -Encoding utf8)
+  $first = @($lines | Where-Object { "$_".Trim() } | Select-Object -First 1)
+  $name = $newest[0].Name
+  if ($first.Count -eq 0 -or $first[0] -notmatch 'Reviewed tree:[ \t]*[0-9a-fA-F]{40}([0-9a-fA-F]{24})?\b') {
+    Stop-Ship "$name, the newest PR review, does not start with 'Reviewed tree: <id>' (step 09, Review evidence). Nothing was merged."
+  }
+  if (-not @($lines | Where-Object { $_ -match '^Owner list: checked\s*$' })) {
+    Stop-Ship "$name, the newest PR review, has no 'Owner list: checked' line. Have the PR reviewer check the owner's list (pipeline/steps/09-pr-review.md). Nothing was merged."
+  }
+  $missing = @($lines | Where-Object { $_ -match '^\s*[-*+]?\s*\W*missing\W*:' -and $_ -notmatch '(?i)missing\W*:\W*none\W*$' }).Count
+  if ($missing -gt $Calls) {
+    Stop-Ship "$name lists $missing missing item(s) for the owner, but the run note has $Calls Call line(s). Write each as a Call line (pipeline/steps/09-pr-review.md). Nothing was merged."
+  }
+}
+
 # The end of every build merge, once the pinned head is green: merge, close.
 function Complete-BuildMerge([int]$Pr, [string]$Sha) {
   Merge-Pr $Pr $Sha
@@ -225,6 +257,7 @@ if ($Merge -and -not $Lane) {
   if ($unsaid.Count -gt 0) {
     Stop-Ship "this call has no merge from the owner for $($short): $($unsaid[0].Trim()) Show him the notes (pipeline/steps/11-ship.md); after his merge in chat, add 'Owner: merge $short' to each Call line and run again. Nothing was merged."
   }
+  Assert-OwnerListChecked $build.Calls.Count
   Assert-NoOverlap 'Catch up, commit, run ship without -Merge, and show the owner the calls again: his merge named the old head.'
   Set-PrBody $pr $build.Text
   Wait-Green $sha
@@ -261,7 +294,8 @@ if ($dirty) { Stop-Ship 'the worktree has uncommitted changes. Commit them first
 # ---- Already shipped? ---------------------------------------------------------
 if (-not $Lane -and (Get-OpenPr) -eq 0) { Exit-IfShipped }
 
-# ---- Current with the default branch, then push, then the PR ----------------
+# ---- The owner's list checked, current with the default branch, push, PR ----
+if (-not $Lane) { Assert-OwnerListChecked $build.Calls.Count }
 Assert-NoOverlap
 
 & git push -u origin $branch 2>&1 | Out-Null
