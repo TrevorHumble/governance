@@ -19,6 +19,9 @@
 # cannot be parsed is denied, and so is any call when hook-core.ps1 cannot be loaded. It allows,
 # silently, on empty input, on input with no tool_input, when seats.json cannot be read, and on
 # any other exception.
+# An untagged spawn of the built-in web-fetch helper (subagent_type exactly web-fetch) passes, so a
+# chat can read a page, unless a file in .claude/agents takes that name. It trusts the name: a
+# user-level, managed or --agents agent called web-fetch passes too. Plugin agents are namespaced.
 # Not covered: only the Agent tool is seen. A model started another way (claude -p through Bash, a
 # remote session, a connector) is never checked, and the role tag and the #N are the agent's own
 # word. A hard label left on a closed issue still moves up a spawn naming it, and removing the
@@ -85,6 +88,21 @@ function Test-ApprovalGate([string]$root, $named, $real) {
   }
 }
 
+# Whether an agent file under .claude/agents names itself $name in its frontmatter. Claude Code
+# knows an agent by its name: line, not its file name; quotes and a trailing comment change nothing. A
+# folder or file it cannot read counts as taken, so the spawn needs its tag.
+function Test-RepoAgent([string]$root, [string]$name) {
+  try {
+    $dir = Join-Path $root '.claude/agents'
+    if (-not (Test-Path -LiteralPath $dir -PathType Container)) { return $false }
+    $pattern = '(?m)^name:\s*([''"]?)' + [regex]::Escape($name) + '\1\s*(#.*)?$'
+    foreach ($f in Get-ChildItem -LiteralPath $dir -Filter '*.md' -File -Recurse) {
+      if ((Get-Content -LiteralPath $f.FullName -Raw) -cmatch $pattern) { return $true }
+    }
+    return $false
+  } catch { return $true }
+}
+
 $coreLoaded = $false
 try { . (Join-Path $PSScriptRoot 'hook-core.ps1'); $coreLoaded = $true } catch { }
 
@@ -109,7 +127,12 @@ try {
   $list = $roles -join ', '
 
   $tag = Get-RoleTag $payload.tool_input.description
-  if ($null -eq $tag) { Write-Deny @('no-tag') @{ roles = $list }; exit 0 }
+  if ($null -eq $tag) {
+    # The same name is exempt in check-served-models-core.js checkSpawn; keep the two in step by hand.
+    $type = $payload.tool_input.subagent_type
+    if ($type -is [string] -and $type -ceq 'web-fetch' -and -not (Test-RepoAgent $root 'web-fetch')) { exit 0 }
+    Write-Deny @('no-tag') @{ roles = $list }; exit 0
+  }
   $role = $tag.Role
   $hard = $tag.Hard
   if ($roles -cnotcontains $role) { Write-Deny @('unknown', 'no-tag') @{ tag = $role; roles = $list }; exit 0 }
