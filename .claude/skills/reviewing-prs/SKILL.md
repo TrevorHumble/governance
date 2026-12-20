@@ -27,13 +27,13 @@ Find the rows of `standards/edge-cases.md` that fit the change's inputs, and che
 
 Read the specialists' blockers and re-checks in the briefing to avoid duplicate findings. Do not redo the design, security or repo lens reviews.
 
-## Issue notes
+## The owner's list
 
-Rule on each note under the issue's `## Notes` from the criteria and `NORTH-STAR.md`. An implementation note, or a note the builder settled, is a `blocker:` naming the note and any settling line. A note over the limits in `standards/deciding.md`, "Stay in scope", or an owner call (`writing-acceptance-criteria`, "Whose call"), is a `blocker:` until the record shows the owner was asked, and, if the answer could change this diff, until the record has the answer. Give each passing note a ruling line. The same limits judge a fix the PR body names outside the issue's files.
+Each round, read the briefing's run note, notes and saved replies. An owner call (`writing-acceptance-criteria`, "Whose call") that could change this diff is a `blocker:` until an `Asked:` line has his answer. Anything else he should see first (another owner call, a known gap, a declined finding) gets a line starting `listed:` if a Call carries it, else `missing:`, saying where. An implementation or settled note is a `blocker:`; rule on the rest. These lines are a fourth list, not findings, and the reply's last line is `Owner list: checked`. "Stay in scope" judges a fix the PR body names outside the issue's files.
 
 ## Findings
 
-A finding is a `no` line, an untested row that applies, a ruling on an issue note, a line anywhere the change made untrue (a tooltip, a doc, a comment, a rule), an owner call you are fairly sure is wrong (a `blocker:` naming the call and the reason, so the run asks the owner), a defect in the changed lines shown with an input and a wrong result, or a wrong `Security review:` line by the briefing's checks (a missed check: `blocker:`; a `ran` line naming no changed, fitting line: `nitpick:`). So is the lesson from the review steps. Preferences are not findings.
+A finding is a `no` line, an untested row that applies, a line anywhere the change made untrue (a tooltip, a doc, a comment, a rule), an owner call you are fairly sure is wrong (a `blocker:` naming the call and the reason, so the run asks the owner), a defect in the changed lines shown with an input and a wrong result, or a wrong `Security review:` line by the briefing's checks (a missed check: `blocker:`; a `ran` line naming no changed, fitting line: `nitpick:`). So is the lesson from the review steps. Preferences are not findings.
 
 ## Failure search
 
@@ -41,4 +41,4 @@ Trace the changed code by hand with real inputs, including inputs no edge-case r
 
 ## Reply format
 
-In a first round, give the three lists before the findings. A re-check lists, of the three, only the lines whose answer or evidence changed.
+Give the three lists, then the owner's list, before the findings. A re-check lists, of the three, only the lines whose answer or evidence changed, and the whole owner's list.
