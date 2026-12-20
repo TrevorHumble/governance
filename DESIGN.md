@@ -86,11 +86,11 @@ Gave up: Shorter reviews; the 1,000-word issue cap; specialists running once; qu
 
 2026-11-22, #216, replacing parts of #159
 
-Decided: A defect outside the task that a run cannot fix within "Stay in scope" is the owner's call, so it is asked in chat when found (`reporting-a-defect`). An ask that could change the run's change is an `Asked:` line and holds the merge; any other is dated in the issue's note and does not. Notes are the record, and the report carries only an ask still unanswered.
+Decided: A defect outside the task that a run cannot fix within "Stay in scope" is the owner's call, so it is asked in chat when found (`reporting-a-defect`). An ask that could change the run's change is an `Asked:` line and holds the merge; any other is dated in the issue's note. From #251, one still open holds the merge as a `Call:` line, so the owner sees every note in one place before the merge.
 
 Why: The old route made such finds notes the owner saw after merge, as in #213 (#175).
 
-Gave up: Routing finds through the report, and holding every merge on every ask.
+Gave up: Routing finds through the report.
 
 ## Security review runs on four checks, not a path list
 
