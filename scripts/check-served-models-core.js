@@ -74,6 +74,12 @@ function checkSpawn({ name, meta, transcript, seats }) {
   const description = isObject(meta) ? meta.description : undefined;
   const label = `${name} (${JSON.stringify(description ?? null)})`;
   const tag = roleTag(description);
+  // spawn-check lets an untagged built-in web-fetch helper through to read a page (the same name
+  // in spawn-check.ps1; keep the two in step by hand), so it has no seat to check. The meta's
+  // isBuiltIn tells the helper from a user's agent of that name, which the hook cannot see.
+  if (!tag && isObject(meta) && meta.agentType === 'web-fetch' && meta.isBuiltIn === true) {
+    return { name, status: 'ok', lines: [] };
+  }
   if (!tag) {
     return {
       name,

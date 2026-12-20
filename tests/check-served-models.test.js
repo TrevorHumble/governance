@@ -177,6 +177,30 @@ describe('checkSpawn', () => {
     expect(r.lines).toHaveLength(1);
   });
 
+  it('counts an untagged built-in web-fetch helper as ok, and any other untagged agent as untagged', () => {
+    const check = (meta) =>
+      checkSpawn({
+        name: 'a',
+        meta: { description: 'read the docs', ...meta },
+        transcript: undefined,
+        seats: SEATS,
+      });
+    expect(check({ agentType: 'web-fetch', isBuiltIn: true })).toEqual({
+      name: 'a',
+      status: 'ok',
+      lines: [],
+    });
+    const others = [
+      { agentType: 'web-fetch', isBuiltIn: false },
+      { agentType: 'web-fetch' },
+      { agentType: 'general-purpose', isBuiltIn: true },
+      { agentType: 'Web-Fetch', isBuiltIn: true },
+      { agentType: 'my-plugin:web-fetch', isBuiltIn: false },
+      {},
+    ];
+    for (const meta of others) expect(check(meta).status).toBe('untagged');
+  });
+
   it('reports a tag for a role with no seat', () => {
     const r = check('[nobody] x', 'medium', transcript('claude-sonnet-5-5'));
     expect(r.status).toBe('mismatch');

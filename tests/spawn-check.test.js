@@ -223,6 +223,64 @@ maybeDescribe('.claude/hooks/spawn-check.ps1: the role tag', () => {
     }
   });
 
+  it('lets an untagged web-fetch helper read a page, and nothing else that is untagged', () => {
+    expect(
+      run(spawn('read the render docs', undefined, undefined, {}, { subagent_type: 'web-fetch' }))
+    ).toBeNull();
+    for (const type of [
+      'general-purpose',
+      'Web-Fetch',
+      'my-plugin:web-fetch',
+      undefined,
+      null,
+      '',
+      'web-fetch ',
+      ['web-fetch'],
+    ]) {
+      const res = run(
+        spawn('read the render docs', 'sonnet', 'medium', {}, { subagent_type: type })
+      );
+      expect(res.permissionDecisionReason).toContain('Start the description with a role tag');
+    }
+  });
+
+  it('still judges a tagged web-fetch spawn against its seat', () => {
+    const res = run(
+      spawn('[code-reviewer] review #0', 'haiku', 'low', {}, { subagent_type: 'web-fetch' })
+    );
+    expect(res.permissionDecision).toBe('deny');
+    expect(res.permissionDecisionReason).not.toContain('Start the description');
+  });
+
+  it('wants a tag on web-fetch when a repo agent takes that name, in any file, quoted or not', () => {
+    const dir = path.join(root, '.claude', 'agents', 'tools');
+    fs.mkdirSync(dir, { recursive: true });
+    try {
+      const lines = [
+        'name: web-fetch',
+        'name: "web-fetch"',
+        "name: 'web-fetch'",
+        'name: web-fetch  # reads pages',
+      ];
+      for (const line of lines) {
+        fs.writeFileSync(
+          path.join(dir, 'fetcher.md'),
+          `---\r\n${line}\r\ntools: Bash\r\n---\r\nGo.\r\n`
+        );
+        const res = run(
+          spawn('read a page', 'sonnet', 'medium', {}, { subagent_type: 'web-fetch' })
+        );
+        expect(res.permissionDecisionReason).toContain('Start the description with a role tag');
+      }
+      fs.writeFileSync(path.join(dir, 'fetcher.md'), '---\nname: web-fetcher\n---\n');
+      expect(
+        run(spawn('read a page', 'sonnet', 'medium', {}, { subagent_type: 'web-fetch' }))
+      ).toBeNull();
+    } finally {
+      fs.rmSync(path.join(root, '.claude'), { recursive: true, force: true });
+    }
+  });
+
   it('denies a tag with no description field at all', () => {
     const input = spawn('x', 'sonnet', 'medium');
     delete input.tool_input.description;
