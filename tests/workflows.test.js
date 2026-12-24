@@ -106,9 +106,9 @@ describe('dependabot-auto-merge.yml', () => {
   const text = read('dependabot-auto-merge.yml');
   const body = code(text);
 
-  it('triggers on pull_request_target only', () => {
-    expect(body).toMatch(/^on: pull_request_target$/m);
-    expect(body).not.toMatch(/^\s+pull_request:/m);
+  it('triggers on pull_request, not pull_request_target, which GitHub blocks on public repos', () => {
+    expect(body).toMatch(/^on: pull_request$/m);
+    expect(body).not.toContain('pull_request_target');
   });
 
   it('runs only for the dependabot actor and a pull request Dependabot opened', () => {
@@ -117,8 +117,14 @@ describe('dependabot-auto-merge.yml', () => {
     );
   });
 
-  it('holds exactly contents: write and pull-requests: write', () => {
-    expect(body).toMatch(/^permissions:\n {2}contents: write\n {2}pull-requests: write\n/m);
+  it('gives the outside action a read-only token, and the merge job alone the right to write', () => {
+    const [verify, merge] = body.split(/^ {2}auto-merge:\n/m);
+    expect(verify).toMatch(/^permissions: \{\}$/m);
+    expect(verify).toMatch(/^ {4}permissions:\n {6}pull-requests: read\n {4}steps:$/m);
+    expect(verify).not.toContain(': write');
+    expect(merge).toMatch(/^ {4}needs: verify$/m);
+    expect(merge).toMatch(/^ {6}contents: write\n {6}pull-requests: write\n {4}steps:$/m);
+    expect(merge).not.toMatch(/\buses:|\bif:/);
   });
 
   it('pins every action by a full commit SHA', () => {

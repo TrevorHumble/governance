@@ -26,4 +26,4 @@ Each line: what a check catches, then what it misses. CI runs the `npm` scripts 
 - `goal-check`, `after-edit`, `before-reply`, `reviewer-done`: add a note, never block. Nothing checks they were acted on. `after-edit` misses shell writes.
 - `start-run`: refuses `-Issue` on a pull request, an issue with `unverified-issue` or an `outsideLabels` label, or unreadable labels. Misses a label never set or taken off, a non-ASCII label under Windows PowerShell 5.1, outside text read any other way, and a `## From outside` heading left off (the agent's word).
 - `issue-guard.yml`: labels `unverified-issue` on an issue opened without `needs-issue-review`; never blocks. Applies where `.github/workflows/issue-guard.yml` exists, since `.github/**` is not shared.
-- Dependabot auto-merge: merges a Dependabot PR on green `build`. Misses whether the bump is safe.
+- Dependabot auto-merge: merges a Dependabot PR on green `build`. Misses unsafe bumps, and maybe workflow file bumps.

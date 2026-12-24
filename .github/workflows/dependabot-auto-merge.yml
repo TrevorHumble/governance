@@ -3,25 +3,40 @@ name: Dependabot auto-merge
 # A Dependabot pull request merges itself once the required check (`build`) is green, with no
 # reviewer. There is no classifier: CI is the only guard (accepted risk, #90).
 #
-# pull_request_target runs this file from the default branch, with a token that can write, so the
-# workflow checks out nothing from the pull request and runs none of its code.
+# GitHub blocks pull_request_target on public repos, so this starts on pull_request (#263). That runs
+# the pull request's version of this file. It is safe because a fork gets a read-only token whatever
+# `permissions` says, and everyone who can push a branch here may already write to the repo.
+#
+# Two jobs, so an update to the outside action never runs that action with a token that can write.
+# Neither job checks out anything.
 #
 # The repo needs "Allow auto-merge" and "Allow squash merging" turned on in Settings, and a required
-# check: `gh pr merge --auto` fails without them.
-on: pull_request_target
+# check: `gh pr merge --auto` fails without them. On a red run, look at the failing step and those
+# settings first. GitHub may also refuse an update to a workflow file, here or later at the merge,
+# where the run stays green and the pull request stays open. Merge that one by hand.
+# No run at all means the pull request has a merge conflict.
+on: pull_request
 
-permissions:
-  contents: write
-  pull-requests: write
+permissions: {}
 
 jobs:
-  auto-merge:
+  verify:
     if: github.actor == 'dependabot[bot]' && github.event.pull_request.user.login == 'dependabot[bot]'
     runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read
     steps:
       # Fails the job unless the pull request really is Dependabot's.
-      - id: metadata
-        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
+      - uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
+
+  # Skipped when `verify` is skipped or fails.
+  auto-merge:
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
       - name: Merge when green
         run: gh pr merge --auto --squash "$PR_URL"
         env:
