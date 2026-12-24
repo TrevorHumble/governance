@@ -6,9 +6,30 @@
 # The profile is read from the project root (CLAUDE_PROJECT_DIR, else the input's cwd). The edited
 # path is made relative to the longest of the project root and the input's cwd that contains it, so a
 # worktree under the root (cwd) matches the same entries as the root does.
+# A Call line added to a run note (.run_state/<N>.md) gives its own note instead, whatever the profile
+# says: the owner reads Calls to push back (#257). A Call line in an Edit's old_string, or one holding
+# his merge, gives none. A Write has no old text, so it counts each other Call in its content.
 # Not covered: an edit made by Bash or another process, which fires no Edit or Write hook.
 # Any problem, including a map of the wrong shape, prints nothing.
 $ErrorActionPreference = 'Stop'
+
+# A Call line, as $callLine in tools/ship.ps1 reads it; tests/after-edit.test.js holds the two equal.
+$callLine = '^\s*[-*+]\s*\W*Call\W*:'
+
+function Write-Note([string]$text) {
+  $out = [ordered]@{ hookSpecificOutput = [ordered]@{
+      hookEventName = 'PostToolUse'; additionalContext = $text } }
+  Write-Output ($out | ConvertTo-Json -Compress -Depth 4)
+}
+
+# Whether an Edit or Write adds a Call the owner has not said merge to.
+function Test-AddsCall($toolInput) {
+  $text = if ($toolInput.new_string -is [string]) { $toolInput.new_string } else { $toolInput.content }
+  $before = @("$($toolInput.old_string)" -split "`r?`n")
+  $added = @("$text" -split "`r?`n" | Where-Object {
+      $_ -match $callLine -and $_ -notmatch 'Owner:\s*merge' -and $before -cnotcontains $_ })
+  return ($added.Count -gt 0)
+}
 
 function Get-Relative([string]$file, [string]$root) {
   if (-not $root) { return $null }
@@ -61,6 +82,12 @@ try {
   if ($file -isnot [string] -or $file -eq '') { exit 0 }
   $file = $file -replace '\\', '/'
 
+  if ($file -match '(^|/)\.run_state/\d+\.md$' -and (Test-AddsCall $payload.tool_input)) {
+    $note = Get-Note 'after-edit-call'
+    if ($note) { Write-Note $note }
+    exit 0
+  }
+
   $root = Get-ProjectRoot $payload
   if (-not $root) { exit 0 }
   $profile = Get-Content -LiteralPath (Join-Path $root 'repo-profile.json') -Raw | ConvertFrom-Json
@@ -105,9 +132,7 @@ try {
 
   $note = Get-Note 'after-edit'
   if (-not $note) { exit 0 }
-  $out = [ordered]@{ hookSpecificOutput = [ordered]@{
-      hookEventName = 'PostToolUse'; additionalContext = (Fill $note @{ path = $rel; docs = $named }) } }
-  Write-Output ($out | ConvertTo-Json -Compress -Depth 4)
+  Write-Note (Fill $note @{ path = $rel; docs = $named })
   exit 0
 } catch {
   exit 0

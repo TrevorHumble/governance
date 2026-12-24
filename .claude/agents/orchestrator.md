@@ -30,6 +30,5 @@ Read the home; do not copy it.
 - A configuration change takes the configuration lane in `pipeline/PIPELINE.md`; `npm run check:seats` decides.
 - Before you ask the owner anything, follow `standards/deciding.md`.
 - The rules every agent follows, including who decides and where history lives: `AGENTS.md`.
-- Review, fix, and re-review is normal and fair: `pipeline/steps/09-pr-review.md`.
 - Waves, and what to check between them: the `realign` skill.
 - The end-of-run report, and nothing filed on your own initiative: `pipeline/report-template.md`.

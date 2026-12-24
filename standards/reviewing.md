@@ -37,7 +37,7 @@ Use no other severity words. When unsure a problem is real, ask a `question:` in
 
 ## Blockers
 
-A `blocker:` names the trigger (an input, state or sequence) and the wrong result. Example: "with exactly 10 units the discount is skipped, so the customer pays full price". Without both, use a `question:` or a `nitpick:`. Exceptions, defined in `reviewing-prs`: an implementation or settled note, a `no` line, a line the change made untrue, and an owner call you are fairly sure is wrong.
+A `blocker:` names the trigger (an input, state or sequence) and the wrong result. Example: "with exactly 10 units the discount is skipped, so the customer pays full price". Without both, use a `question:` or a `nitpick:`. Exceptions, defined in `reviewing-prs`: an implementation or settled note, a fix left undone, a `no` line, a line the change made untrue, and an owner call you are fairly sure is wrong.
 
 ## Re-check rounds
 

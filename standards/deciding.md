@@ -42,9 +42,9 @@ Make at most three attempts on one idea. If it has failed three times, the idea 
 
 ## Stay in scope
 
-Do what the issue asks and touch the files it names.
+Do what the issue asks.
 
-- A defect your own change caused, or anything the issue's criteria cover, is fixed in this change, wherever it lives.
+- A defect your own change caused, or anything the issue's criteria or the spirit of its story cover, is fixed in this change, wherever it lives.
 - Any other fix is made here, in any file, and named in the PR body, unless it is over 70 lines or 5 files. You apply the limit; the PR reviewer rules on it.
 - A file the owner approved is locked for its interface: how it looks, how it works and what it says. A change that leaves all three alone is yours.
 - What you find and cannot fix here: `reporting-a-defect`.

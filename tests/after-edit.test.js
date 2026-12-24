@@ -1,6 +1,7 @@
 // tests/after-edit.test.js
-// Tests for .claude/hooks/after-edit.ps1: a PostToolUse note on Edit and Write, only for a path in
-// repo-profile.json's docCurrencyPaths, as a list or as a map of glob to docs.
+// Tests for .claude/hooks/after-edit.ps1: a PostToolUse note on Edit and Write, for a path in
+// repo-profile.json's docCurrencyPaths (a list, or a map of glob to docs), or for a Call line added
+// to a run note.
 'use strict';
 
 const { spawnSync } = require('child_process');
@@ -194,5 +195,46 @@ maybeDescribe('.claude/hooks/after-edit.ps1', () => {
       profile({ 'src/*.js': ['docs/a.md'], 'package-lock.json': [] });
       expect(context(run(edit(path.join(root, 'src', 'a.js'))))).toContain('`docs/a.md`');
     });
+  });
+
+  describe('with a Call line in a run note', () => {
+    const CALL = '- Call: the export takes a minute on a large page.';
+    const note = () => path.join(root, '.run_state', '42.md');
+    const context = (out) => JSON.parse(out).hookSpecificOutput.additionalContext;
+    const editNote = (oldText, newText, file = note()) =>
+      run(
+        edit(file, { tool_input: { file_path: file, old_string: oldText, new_string: newText } })
+      );
+
+    beforeEach(() => profile([]));
+
+    it('gives the call note for an Edit and for a Write that adds one', () => {
+      expect(context(editNote('## Decisions', `## Decisions\n\n${CALL}`))).toBe(
+        noteFor('after-edit-call')
+      );
+      const write = { tool_input: { file_path: note(), content: `# 42\r\n${CALL}\r\n` } };
+      expect(context(run(edit(note(), write)))).toBe(noteFor('after-edit-call'));
+    });
+
+    it('gives it for a new Call beside an old one, and for a reworded Call', () => {
+      expect(context(editNote(CALL, `${CALL}\n- **Call:** a second one`))).toBe(
+        noteFor('after-edit-call')
+      );
+      expect(context(editNote(CALL, '- Call: the export takes two minutes.'))).toBe(
+        noteFor('after-edit-call')
+      );
+    });
+
+    it('prints nothing for a plain line, an old Call, his merge, or another file', () => {
+      expect(editNote('## Decisions', '## Decisions\n\nKept the old name.')).toBe('');
+      expect(editNote(CALL, `${CALL}\nTests run: 12.`)).toBe('');
+      expect(editNote(CALL, `${CALL} Owner: merge abc1234`)).toBe('');
+      expect(editNote('x', CALL, path.join(root, 'docs', '42.md'))).toBe('');
+    });
+  });
+
+  it('reads a Call line by the pattern ship.ps1 uses', () => {
+    const pattern = (file) => /^\$callLine = '(.+)'\r?$/m.exec(fs.readFileSync(file, 'utf8'))[1];
+    expect(pattern(SCRIPT)).toBe(pattern(path.join(__dirname, '..', 'tools', 'ship.ps1')));
   });
 });

@@ -29,7 +29,7 @@ Read the specialists' blockers and re-checks in the briefing to avoid duplicate 
 
 ## The owner's list
 
-Each round, read the briefing's run note, notes and saved replies. An owner call (`writing-acceptance-criteria`, "Whose call") that could change this diff is a `blocker:` until an `Asked:` line has his answer. Anything else he should see first (another owner call, a known gap, a declined finding) gets a line starting `listed:` if a Call carries it, else `missing:`, saying where. An implementation or settled note is a `blocker:`; rule on the rest. These lines are a fourth list, not findings, and the reply's last line is `Owner list: checked`. "Stay in scope" judges a fix the PR body names outside the issue's files.
+Each round, read the briefing's run note, notes and saved replies. An owner call (`writing-acceptance-criteria`, "Whose call") that could change this diff is a `blocker:` until an `Asked:` line has his answer. He reads the Calls to push back, so an implementation or settled note there is a `blocker:`. So is a small fix or anything in the story's spirit left undone, wherever written, except a technical `nitpick:` declined with a reason. What only he can settle, such as a cost users will feel, gets a line starting `listed:` if a Call carries it, else `missing:`, saying where. These lines are a fourth list, not findings. The reply's last line is `Owner list: checked`. "Stay in scope" sizes a small fix and judges any outside the story.
 
 ## Findings
 
