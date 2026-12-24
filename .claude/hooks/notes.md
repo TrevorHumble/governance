@@ -22,7 +22,7 @@ You edited {path}. Check {docs} still match the code.
 
 ## after-edit-call
 
-The owner reads Calls to push back. A small fix, or anything in the spirit of the story, is done now, not listed.
+Did you find the cause and size the fix? If it is small or part of the job, it is yours: finish it now.
 
 ## before-reply
 
@@ -30,7 +30,7 @@ The owner reads Calls to push back. A small fix, or anything in the spirit of th
 
 ## reviewer-done
 
-The {role} has returned. Fix what its evidence proves, say why for the rest, then re-review.
+The {role} has returned. Look for the cause under each finding. Fix what its evidence proves, say why for the rest, then re-review.
 
 ## spawn-check
 

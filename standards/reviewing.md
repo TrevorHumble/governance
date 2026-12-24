@@ -27,7 +27,7 @@ Name the code, not the person: "this loop skips the last row", not "you skipped 
 
 Start every finding with exactly one label and a colon.
 
-- `praise:` retain. Name the strength and the reason.
+- `praise:` retain. Name the strength and the reason. For each bug fix, small ones too, name the rung reached: fixed it; understood why it broke; fixed the cause, or brought the case for a rebuild early; left the code better for the next person. The top rung earns an A+, and so does a careful look that found nothing rotten.
 - `nitpick:` worth doing. The author may decline, with a reason.
 - `minor:` fix. No re-check, and no declining.
 - `blocker:` fix, then the reviewer checks the fix.
@@ -37,13 +37,13 @@ Use no other severity words. When unsure a problem is real, ask a `question:` in
 
 ## Blockers
 
-A `blocker:` names the trigger (an input, state or sequence) and the wrong result. Example: "with exactly 10 units the discount is skipped, so the customer pays full price". Without both, use a `question:` or a `nitpick:`. Exceptions, defined in `reviewing-prs`: an implementation or settled note, a fix left undone, a `no` line, a line the change made untrue, and an owner call you are fairly sure is wrong.
+A `blocker:` names the trigger (an input, state or sequence) and the wrong result. Example: "with exactly 10 units the discount is skipped, so the customer pays full price". Without both, use a `question:` or a `nitpick:`. Exceptions, defined in `reviewing-prs`: a Call that is not the owner's or not worked out, a fix left undone, a patch over rot, a `no` line, a line the change made untrue, and an owner call you are fairly sure is wrong.
 
 ## Re-check rounds
 
 The author fixes every `minor:`, and each accepted `nitpick:`, with no re-check. The reviewer who raised a `blocker:` or `question:` re-checks the fix or answer; if that reviewer is gone, a fresh reviewer gets the findings.
 
-A re-check replies with each open finding, held or not, and any new finding in the lines changed since the last round, the lines that use or cite the changed lines, and the lines they call. Brief it with the last reply and `git diff` from the last reviewed tree. Read those lines, try to break them, and apply your skill to them only. Research only what is new. Skip the review steps beyond those lines. A reviewer handed a fix it raised nothing on re-checks it the same way.
+On a second `blocker:` in one spot, the reviewer asks if a simpler design ends both. A re-check replies with each open finding, held or not, and any new finding in the lines changed since the last round, the lines that use or cite the changed lines, and the lines they call. Brief it with the last reply and `git diff` from the last reviewed tree. Try to break those lines, and apply your skill to them only. Research only what is new. Skip the review steps beyond those lines. A reviewer handed a fix it raised nothing on re-checks it the same way.
 
 ## Reply format
 

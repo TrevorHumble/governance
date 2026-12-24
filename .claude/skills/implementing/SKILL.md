@@ -23,11 +23,8 @@ Read every prior-art path the issue names, and reuse what is there. Before you c
 
 Technical calls inside the criteria are yours (`standards/deciding.md`, "Decide from the goals"). Would a typical user expect it to work? Then build it: a slug that mangles punctuation is a bug, not a follow-up.
 
-Ask the owner as `AGENTS.md`, "Working together", says: in chat, the moment you find it. Log an ask whose answer could change this change as `- Asked: <question>` under `## Decisions` in the run note, add `Answer: <his words>` to that line when he replies, and keep building what does not wait on it; ship stops while one has no answer. Log any other ask, dated, in the issue's note, with his answer. Before a trade-off reaches him, look for the design that keeps both. He reads `- Call: <what and why>` lines to push back, and sends you back for a small fix ("Stay in scope") or anything in the spirit of the story, so do those first, asking him when the fix touches his ground. A Call, written when found, is what only he can settle, such as an open ask or a cost users will feel. It holds the merge (step 11).
+Ask the owner as `AGENTS.md`, "Working together", says: in chat, the moment you find it. Log each ask as `- Asked: <question>` under `## Decisions` in the run note, add `Answer: <his words>` to that line when he replies, and keep building what does not wait on it; ship stops while one has no answer. Before a trade-off reaches him, look for the design that keeps both. What "Stewardship" leaves for his backlog, or a cost users will feel, is a `- Call:` line, written when found, in a user's words: what goes wrong, the test result (or why none), the cause, the fix and its size, and what you would do. It holds the merge (step 11).
 
 ## Write it down
 
-Review and commit come after the build, not inside it. Before you call the build done, write these down, so shipping can copy them as written:
-
-- Under `## Decisions` in your run note (`.run_state/<N>.md`): what I changed, then one line under it for each decision, `Asked:` and `Call:` lines included.
-- On the issue, under `## Notes`, as `reporting-a-defect` says, or "none".
+Review and commit come after the build, not inside it. Before you call the build done, write under `## Decisions` in your run note (`.run_state/<N>.md`), as shipping copies it: what I changed, then one line under it for each decision, `Asked:` and `Call:` lines included.

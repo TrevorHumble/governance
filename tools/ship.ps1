@@ -144,8 +144,9 @@ function Merge-Pr([int]$Pr, [string]$Sha) {
   Write-Output "merged: PR #$Pr at $($Sha.Substring(0, 7))"
 }
 
-# A Call line, loosely: a bold label or another bullet still holds the merge, so a slip fails closed.
-$callLine = '^\s*[-*+]\s*\W*Call\W*:'
+# A Call line, loosely: the word, whatever marks or numbers stand before it, then a colon. So a bold
+# label, another bullet or a date after the word still holds the merge, and a slip fails closed.
+$callLine = '^[\W\d_]*Call(?![^\W_])[^:]*:'
 
 # The PR body as the run note's Decisions section says it now, with the issue line. Sent from a
 # file: decision lines often hold a double quote, which Invoke-Gh refuses in an argument.
@@ -161,8 +162,9 @@ function Get-BuildBody {
   }
   $text = ($lines -join "`n").Trim()
   if (-not $text) { Stop-Ship "the Decisions section of $note is empty. Write the decision lines there first (the implementing skill)." }
-  # An Asked: line holds the merge until his answer is on it (the implementing skill).
-  $open = @($lines | Where-Object { $_ -match '^\s*-\s*Asked:' -and $_ -cnotmatch 'Answer:\s*\S' })
+  # An Asked: line holds the merge until his answer is on it (the implementing skill). Read as loosely
+  # as $callLine.
+  $open = @($lines | Where-Object { $_ -match '^[\W\d_]*Asked(?![^\W_])[^:]*:' -and $_ -cnotmatch 'Answer[\W_]*:[\W_]*[^\W_]' })
   if ($open.Count -gt 0) {
     Stop-Ship "the run note has a question to the owner with no answer: $($open[0].Trim()) Ask the owner and add his answer, then run ship again. Nothing was merged."
   }
@@ -228,7 +230,7 @@ function Assert-OwnerListChecked([int]$Calls) {
   if (-not @($lines | Where-Object { $_ -match '^Owner list: checked\s*$' })) {
     Stop-Ship "$name, the newest PR review, has no 'Owner list: checked' line. Have the PR reviewer check the owner's list (pipeline/steps/09-pr-review.md). Nothing was merged."
   }
-  $missing = @($lines | Where-Object { $_ -match '^\s*[-*+]?\s*\W*missing\W*:' -and $_ -notmatch '(?i)missing\W*:\W*none\W*$' }).Count
+  $missing = @($lines | Where-Object { $_ -match '^[\W\d_]*missing[\W_]*:' -and $_ -notmatch '(?i)missing[\W_]*:[\W_]*none[\W_]*$' }).Count
   if ($missing -gt $Calls) {
     Stop-Ship "$name lists $missing missing item(s) for the owner, but the run note has $Calls Call line(s). Write each as a Call line (pipeline/steps/09-pr-review.md). Nothing was merged."
   }
@@ -255,7 +257,7 @@ if ($Merge -and -not $Lane) {
       -not @([regex]::Matches($line, '(?i)Owner:\s*merge\s+([0-9a-f]{7,40})\b') | Where-Object { $sha.StartsWith($_.Groups[1].Value.ToLower()) })
     })
   if ($unsaid.Count -gt 0) {
-    Stop-Ship "this call has no merge from the owner for $($short): $($unsaid[0].Trim()) Show him the notes (pipeline/steps/11-ship.md); after his merge in chat, add 'Owner: merge $short' to each Call line and run again. Nothing was merged."
+    Stop-Ship "this call has no merge from the owner for $($short): $($unsaid[0].Trim()) Show him the calls (pipeline/steps/11-ship.md); after his merge in chat, add 'Owner: merge $short' to each Call line and run again. Nothing was merged."
   }
   Assert-OwnerListChecked $build.Calls.Count
   Assert-NoOverlap 'Catch up, commit, run ship without -Merge, and show the owner the calls again: his merge named the old head.'
@@ -356,7 +358,7 @@ if ($Lane) {
 # A run with calls waits here for the owner (#251, pipeline/steps/11-ship.md).
 if ($build.Calls.Count -gt 0) {
   $short = $sha.Substring(0, 7)
-  Write-Output "owner: PR #$pr is green at $short and holds $($build.Calls.Count) call(s). Send the owner the notes (pipeline/steps/11-ship.md); after his merge in chat, add 'Owner: merge $short' to each Call line and run: tools/ship.ps1 -Issue $Issue -Merge"
+  Write-Output "owner: PR #$pr is green at $short and holds $($build.Calls.Count) call(s). Send the owner the calls (pipeline/steps/11-ship.md); after his merge in chat, add 'Owner: merge $short' to each Call line and run: tools/ship.ps1 -Issue $Issue -Merge"
   exit 0
 }
 

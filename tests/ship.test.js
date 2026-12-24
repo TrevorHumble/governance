@@ -269,6 +269,29 @@ describe.skipIf(launcherMissing)(launcherMissing ? skipTitle('run-scripts') : 's
     expect(r.err).toContain('no answer');
   });
 
+  it.each([
+    ['a bold label', '- **Asked:** should the tooltip say Editable?'],
+    ['an underscore label', '- __Asked:__ should the tooltip say Editable?'],
+    ['an empty underscore answer', '- Asked: should the tooltip say Editable? __Answer:__'],
+    ['a date after the label', '- Asked (2026-12-24): should the tooltip say Editable?'],
+    ['a numbered line', '1. Asked: should the tooltip say Editable?'],
+    ['another bullet', '* Asked: should the tooltip say Editable?'],
+    ['an empty bold answer', '- Asked: should the tooltip say Editable? **Answer:**'],
+  ])('stops on an open question written with %s', (_, line) => {
+    const repo = shipRepo(`Changed the thing.\n${line}`);
+    const r = run(repo, repo.clone, 'ship.ps1', SHIP);
+    expect(r.code).toBe(1);
+    expect(r.err).toContain('no answer');
+    expect(ghLog(repo)).not.toContain('/merge');
+  });
+
+  it('ships once a bold question carries a bold answer', () => {
+    const repo = shipRepo('Changed the thing.\n- **Asked:** say Editable? **Answer:** yes');
+    const r = run(repo, repo.clone, 'ship.ps1', SHIP);
+    expect(r.code, r.err).toBe(0);
+    expect(ghLog(repo)).toContain('pulls/77/merge');
+  });
+
   it('ships once the question carries his answer', () => {
     const repo = shipRepo(
       'Changed the thing.\n- Asked: should the tooltip say Editable? Answer: yes, keep it short'
@@ -324,13 +347,16 @@ describe.skipIf(launcherMissing)(launcherMissing ? skipTitle('run-scripts') : 's
     expect(ghLog(repo)).not.toContain('/merge');
   });
 
-  it('a bold Call label still holds the merge', () => {
-    const repo = shipRepo('Changed the thing.\n- **Call:** kept the label');
-    const r = run(repo, repo.clone, 'ship.ps1', SHIP);
-    expect(r.code, r.err).toBe(0);
-    expect(r.out).toContain('owner: PR #77');
-    expect(ghLog(repo)).not.toContain('/merge');
-  });
+  it.each(['- **Call:**', '- __Call:__', '- Call (2026-12-24):', '1. Call:'])(
+    'a loose label, %s, still holds the merge',
+    (label) => {
+      const repo = shipRepo(`Changed the thing.\n${label} kept the label`);
+      const r = run(repo, repo.clone, 'ship.ps1', SHIP);
+      expect(r.code, r.err).toBe(0);
+      expect(r.out).toContain('owner: PR #77');
+      expect(ghLog(repo)).not.toContain('/merge');
+    }
+  );
 
   it('-Merge refreshes the PR body and merges once each call carries his merge on this head', () => {
     const repo = shipRepo(CALL);
@@ -415,6 +441,14 @@ describe.skipIf(launcherMissing)(launcherMissing ? skipTitle('run-scripts') : 's
     expect(r.err).toContain("does not start with 'Reviewed tree: <id>'");
     review(repo, 'pr-2', true, 42, '', `\nReviewed tree: ${'b'.repeat(64)}`);
     expect(run(repo, repo.clone, 'ship.ps1', SHIP).code).toBe(0);
+  });
+
+  it('counts a missing item whose label is bold', () => {
+    const repo = shipRepo();
+    review(repo, 'pr-2', true, 42, '- __missing:__ the new stop, in the run note\n');
+    const r = run(repo, repo.clone, 'ship.ps1', SHIP);
+    SHIPS_NOTHING(repo, r);
+    expect(r.err).toContain('1 missing item(s)');
   });
 
   it('refuses while a missing item has no Call line, and stops at green once it has one', () => {

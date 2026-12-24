@@ -6,15 +6,15 @@
 # The profile is read from the project root (CLAUDE_PROJECT_DIR, else the input's cwd). The edited
 # path is made relative to the longest of the project root and the input's cwd that contains it, so a
 # worktree under the root (cwd) matches the same entries as the root does.
-# A Call line added to a run note (.run_state/<N>.md) gives its own note instead, whatever the profile
-# says: the owner reads Calls to push back (#257). A Call line in an Edit's old_string, or one holding
-# his merge, gives none. A Write has no old text, so it counts each other Call in its content.
+# A Call line added to a run note (.run_state/<N>.md) gives its own note instead (after-edit-call
+# in notes.md), whatever the profile says. A Call line in an Edit's old_string, or one holding his
+# merge, gives none. A Write has no old text, so it counts each other Call in its content.
 # Not covered: an edit made by Bash or another process, which fires no Edit or Write hook.
 # Any problem, including a map of the wrong shape, prints nothing.
 $ErrorActionPreference = 'Stop'
 
 # A Call line, as $callLine in tools/ship.ps1 reads it; tests/after-edit.test.js holds the two equal.
-$callLine = '^\s*[-*+]\s*\W*Call\W*:'
+$callLine = '^[\W\d_]*Call(?![^\W_])[^:]*:'
 
 function Write-Note([string]$text) {
   $out = [ordered]@{ hookSpecificOutput = [ordered]@{

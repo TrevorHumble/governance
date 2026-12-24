@@ -29,7 +29,9 @@ Read the specialists' blockers and re-checks in the briefing to avoid duplicate 
 
 ## The owner's list
 
-Each round, read the briefing's run note, notes and saved replies. An owner call (`writing-acceptance-criteria`, "Whose call") that could change this diff is a `blocker:` until an `Asked:` line has his answer. He reads the Calls to push back, so an implementation or settled note there is a `blocker:`. So is a small fix or anything in the story's spirit left undone, wherever written, except a technical `nitpick:` declined with a reason. What only he can settle, such as a cost users will feel, gets a line starting `listed:` if a Call carries it, else `missing:`, saying where. These lines are a fourth list, not findings. The reply's last line is `Owner list: checked`. "Stay in scope" sizes a small fix and judges any outside the story.
+Each round, read the briefing's run note and saved replies. An owner call (`writing-acceptance-criteria`, "Whose call") that could change this diff is a `blocker:` until an `Asked:` line has his answer.
+
+Help the builder finish. For each Call, and anything left undone, noted or not, open the code and judge cause and size by "Stewardship". A `blocker:` is one the builder should finish, a patch over rot the owner did not choose, or a Call missing its cause, fix, size or test result (or why none). A technical `nitpick:` declined with a reason is not. What is the owner's gets a line starting `listed:` if a Call or `Asked:` line carries it, else `missing:`, saying where. These are not findings. The last line is `Owner list: checked`.
 
 ## Findings
 
