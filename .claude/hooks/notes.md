@@ -20,6 +20,10 @@ The owner's answer stands. Before the next question, check the goals and standar
 
 You edited {path}. Check {docs} still match the code.
 
+## after-edit-call
+
+The owner reads Calls to push back. A small fix, or anything in the spirit of the story, is done now, not listed.
+
 ## before-reply
 
 2 paragraphs or less is a message, 4 is an essay.

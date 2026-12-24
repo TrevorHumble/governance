@@ -14,7 +14,7 @@ A change is finished when every clause holds, not when it merges. The PR reviewe
 
 6. **Clean test run.** Tests run on a fresh tree that is current with the default branch when pushed, installed with the declared install command (`checkCommands.install` in `repo-profile.json`). CI's result beats a local pass. Every failing test gets a named cause before anyone dismisses it. A test that failed once and then passed is not a clean run.
 
-7. **Recorded omissions.** Anything left out on purpose, such as a deferred behavior, an edge case ruled out or a known limit, is written in the issue or PR with the reason. A reader can tell "we decided not to" from "we did not think of it".
+7. **Recorded omissions.** Anything left out on purpose, such as an edge case ruled out or a known limit, is written in the issue or PR with the reason. A reader can tell "we decided not to" from "we did not think of it".
 
 8. **Regressions you caused.** If the change breaks something that worked, fixing it is part of the change. It is not an issue for someone else.
 
