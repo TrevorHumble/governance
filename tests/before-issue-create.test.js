@@ -7,6 +7,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { PS, launcherMissing, skipTitle } = require('./ps-launcher');
+const { approvalLog, HANDOFF } = require('./helpers/approval-log-helpers');
 
 const HOOKS = path.join(__dirname, '..', '.claude', 'hooks');
 const SCRIPT = path.join(HOOKS, 'before-issue-create.ps1');
@@ -858,51 +859,7 @@ maybeDescribe('.claude/hooks/before-issue-create.ps1: adding owner-approved', ()
 });
 
 maybeDescribe('.claude/hooks/before-issue-create.ps1: the owner says approve', () => {
-  let repo;
-  let n = 0;
-  const human = (text) => ({
-    type: 'user',
-    uuid: `h-${++n}`,
-    origin: { kind: 'human' },
-    message: { role: 'user', content: text },
-  });
-  const said = (text) => ({
-    type: 'assistant',
-    message: { role: 'assistant', content: [{ type: 'text', text }] },
-  });
-  const toolResult = () => ({
-    type: 'user',
-    message: { role: 'user', content: [{ type: 'tool_result', content: 'ok' }] },
-  });
-  const HANDOFF = '#5 Title: Fix it\nStory: As the owner...\nDone when:\n1. x\nApprove?';
-  const tag = (n2 = 5, r = 'o/r') => `gh issue edit ${n2} -R ${r} --add-label ${APPROVED}`;
-
-  // Runs the hook on a tag add with a chat log made of the given entries.
-  function runLog(command, entries, extra = {}) {
-    const log = path.join(repo, `log-${++n}.jsonl`);
-    fs.writeFileSync(log, entries.map((e) => JSON.stringify(e)).join('\n') + '\n');
-    const r = spawnSync(PS, ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', SCRIPT], {
-      input: JSON.stringify({ tool_input: { command }, cwd: repo, transcript_path: log, ...extra }),
-      encoding: 'utf8',
-      env: { ...process.env, CLAUDE_PROJECT_DIR: repo, GOVERNANCE_GH: path.join(repo, 'gh.ps1') },
-    });
-    expect(r.status).toBe(0);
-    const out = JSON.parse((r.stdout || '').trim());
-    return {
-      decision: out.hookSpecificOutput.permissionDecision,
-      shown: out.systemMessage,
-      reason: out.hookSpecificOutput.permissionDecisionReason,
-    };
-  }
-
-  beforeAll(() => {
-    repo = fs.mkdtempSync(path.join(os.tmpdir(), 'before-issue-create-yes-'));
-    spawnSync('git', ['init', '-q', repo]);
-    spawnSync('git', ['-C', repo, 'remote', 'add', 'origin', 'https://github.com/o/r.git']);
-    fs.writeFileSync(path.join(repo, 'gh.ps1'), "Write-Output 'Fix it'\n");
-  });
-  afterAll(() => fs.rmSync(repo, { recursive: true, force: true }));
-  beforeEach(() => fs.rmSync(path.join(repo, '.run_state'), { recursive: true, force: true }));
+  const { human, said, toolResult, tag, runLog, clearApprovals, repoDir } = approvalLog();
 
   it('allows the tag after a typed approve of a hand-off that names it, and shows the line', () => {
     for (const word of [
@@ -916,7 +873,7 @@ maybeDescribe('.claude/hooks/before-issue-create.ps1: the owner says approve', (
       'Yes, approve',
       '  approve  ',
     ]) {
-      fs.rmSync(path.join(repo, '.run_state'), { recursive: true, force: true });
+      clearApprovals();
       const res = runLog(tag(), [human('go'), said(HANDOFF), human(word)]);
       expect(res.decision, word).toBe('allow');
       expect(res.shown, word).toBe('Approved: o/r#5 Fix it');
@@ -974,7 +931,7 @@ maybeDescribe('.claude/hooks/before-issue-create.ps1: the owner says approve', (
     const entries = [human('go'), said(HANDOFF), human('approve')];
     expect(runLog(tag(), entries, { agent_id: 'a1' }).decision).toBe('deny');
     expect(
-      runLog(tag(), entries, { transcript_path: path.join(repo, 'none.jsonl') }).decision
+      runLog(tag(), entries, { transcript_path: path.join(repoDir(), 'none.jsonl') }).decision
     ).toBe('deny');
     expect(runLog(`gh issue edit 5 6 --add-label ${APPROVED}`, entries).decision).toBe('deny');
     expect(runLog(`gh issue edit 5 --add-label hard,${APPROVED}`, entries).decision).toBe('deny');
@@ -995,7 +952,7 @@ maybeDescribe('.claude/hooks/before-issue-create.ps1: the owner says approve', (
       `GH_REPO=o/x ${tag()}`,
       `& "$(evil)gh.exe" issue edit 5 -R o/r --add-label ${APPROVED}`,
     ]) {
-      fs.rmSync(path.join(repo, '.run_state'), { recursive: true, force: true });
+      clearApprovals();
       expect(runLog(cmd, entries).decision, cmd).toBe('deny');
     }
   });

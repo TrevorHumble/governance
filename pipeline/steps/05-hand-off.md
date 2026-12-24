@@ -50,7 +50,7 @@ Then send the message.
 
 ## After sending
 
-Stop. Only a reply of "approve" (or a near spelling) approves; "ok to file", a question and praise do not. After the approve, run `gh issue edit <N> -R owner/name --add-label owner-approved` once per issue in the hand-off, as the whole command, with the issue's repo. The `before-issue-create` hook checks the reply and shows the owner one `Approved:` line per issue; add no comment on the label. If the hook refuses, ask again. Then step 06.
+Stop. Only "approve" or "cowabunga", roughly spelled, approves. Then run `gh issue edit <N> -R owner/name --add-label owner-approved` once per issue in the hand-off, as the whole command, with its repo. The hook checks the reply and shows the owner `Approved:` per issue; add no comment on the label. If the hook refuses, ask again. Then step 06.
 
 If the owner asks for a change, edit the issue body and resend the whole message.
 
