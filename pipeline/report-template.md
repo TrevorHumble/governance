@@ -32,4 +32,4 @@ A price is what the option costs: tokens, files, time, or money. If you need a f
 
 ## Nothing on your own initiative
 
-A note stays on the issue. Do not file an issue, label, or PR about it on your own initiative; the owner decides whether it becomes work. The pipeline's own calls, such as labels and the PR, are not this.
+Do not file an issue, label, or PR on your own initiative; the owner decides what becomes work. The pipeline's own calls, such as labels and the PR, are not this.

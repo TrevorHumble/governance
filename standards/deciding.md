@@ -40,12 +40,14 @@ Take these steps in order.
 
 Make at most three attempts on one idea. If it has failed three times, the idea is wrong. Go back to step 4 with a different cause, or go on to step 5.
 
-## Stay in scope
+## Stewardship
 
-Do what the issue asks.
+This is your work, and you know the code best. When something breaks, get curious: is it only a bug, or is something under it rotten? Has this spot broken before? How big is the fix? Open the code and find out. Then:
 
-- A defect your own change caused, or anything the issue's criteria or the spirit of its story cover, is fixed in this change, wherever it lives.
-- Any other fix is made here, in any file, and named in the PR body, unless it is over 70 lines or 5 files. You apply the limit; the PR reviewer rules on it.
-- A file the owner approved is locked for its interface: how it looks, how it works and what it says. A change that leaves all three alone is yours.
-- What you find and cannot fix here: `reporting-a-defect`.
-- Do not improve things for their own sake.
+- **Part of the job**, by the criteria or the spirit of the story, or broken by your change: finish it, at any size.
+- **Small**, up to 50 lines and 3 files: fix it here, in any file, and name it in the PR body. An interface that no longer works as the owner designed is a bug too.
+- **Rotten underneath**: replace the code, never patch over rot. If the job needs a rebuild that is not small, ask the owner before any patch.
+- **Big and outside the story**, rot too: a `Call:` (`implementing`), for his backlog.
+- **A change to how it looks, works or reads for the user**, or another of his calls (`writing-acceptance-criteria`): ask him, with the fix worked out and what you would do. A file he approved is locked only for such changes.
+
+Leave the code better than before. Sound code needs no rebuild for taste.

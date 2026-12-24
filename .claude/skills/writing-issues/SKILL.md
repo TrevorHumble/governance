@@ -8,7 +8,7 @@ description: Use when shaping a whole issue from the owner's vision before the h
 An issue is a vertical slice: the smallest feature a user can use end to end, and in governance, a task an agent can finish in one run. Write the story with `writing-user-stories` and the Done-when list with `writing-acceptance-criteria`.
 
 - **Slice.** If the vision holds several features, write the first feature and list the others in one line as later issues. A refactor with no visible change may split by layer if the issue says so.
-- **Found on the way.** A research find beside the goal that is an owner call, or a fix over the "Stay in scope" limit in `standards/deciding.md`, joins the issue as one criterion starting `Found:`, outside the count of six, if the issue still fits one run and the Length cap; the owner strikes or approves the criterion at the hand-off. A fix under that limit needs no criterion; a bigger find is one line under later issues.
+- **Found on the way.** A research find beside the goal that is an owner call joins the issue as one criterion starting `Found:`, outside the count of six, if the issue still fits one run and the Length cap; the owner strikes or approves the criterion at the hand-off. For any other, follow `standards/deciding.md`, "Stewardship".
 - **Title.** Everyday words the owner can read at a glance: the new user ability, or the change. No jargon, no layer names.
 - **Length.** The story and Done-when list together run under 300 words; past that, the slice is too big. The plan has no length cap.
 - **Plan.** The bar: Haiku could build the change from the plan alone, without guessing. The plan has:

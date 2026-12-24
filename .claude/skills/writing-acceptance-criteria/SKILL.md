@@ -26,10 +26,10 @@ Where the change can fail, one criterion says what fails or is refused, and what
 
 Three to six criteria. Add no design the owner did not ask for (approval records, retries, offline, duplicates) unless the story needs it. Before adding a case, check whether a criterion already covers it; two that say the same thing become one.
 
-Never fence the diff ("touches only this file"). Say what the user sees stays the same; a fence blocks the fixes `standards/deciding.md`, "Stay in scope", asks for.
+Never fence the diff ("touches only this file"). Say what the user sees stays the same; a fence blocks the fixes `standards/deciding.md`, "Stewardship", asks for.
 
 ## Whose call
 
-The owner's ground is the interface (how it looks, how it works, what it says), the story, the criteria, the North Star, what to build, whether a `Found:` criterion stays (`writing-issues`), anything that spends money, publishes, deletes the owner's data or cannot be undone, and any rule cut or cap raise `AGENTS.md` reserves. Write those from the owner's words. A changed criterion follows the hand-off step.
+The owner's ground is changes to the interface (how it looks, how it works, what it says), the story, the criteria, the North Star, what to build, whether a `Found:` criterion stays (`writing-issues`), anything that spends money, publishes, deletes the owner's data or cannot be undone, and any rule cut or cap raise `AGENTS.md` reserves. Write those from the owner's words. A changed criterion follows the hand-off step.
 
 Records of how the product works (notes, docs, comments, plans) are yours to write and keep true. Something a change made wrong is never an owner's call; when its fix touches his ground, ask him, as `AGENTS.md`, "Working together", says. Everything else is yours to decide.

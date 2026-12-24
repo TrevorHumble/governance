@@ -105,15 +105,15 @@ maybeDescribe('.githooks/commit-msg', () => {
   it.each([
     ['a code commit', { 'app.js': 'console.log(1);\n' }, 'add app (#1)'],
     ['a doc-only commit', { 'NOTES.md': 'notes\n' }, 'update notes'],
-  ])('shows the notes reminder on %s and does not block it', (_, files, message) => {
+  ])('shows the reminder on %s and does not block it', (_, files, message) => {
     const res = tryCommit(dir, files, message);
     expect(res.status).toBe(0);
     expect(res.stderr).toContain(
-      'noticed anything? Fix it, or put it on the issue under ## Notes.'
+      'noticed anything? Find the cause and fix it, or make it a Call in the run note.'
     );
   });
 
-  it('shows the notes reminder on a blocked commit too, and the block still stands', () => {
+  it('shows the reminder on a blocked commit too, and the block still stands', () => {
     const res = tryCommit(dir, { 'app.js': 'console.log(1);\n' }, 'add app');
     expect(res.status).not.toBe(0);
     expect(res.stderr).toContain('noticed anything?');
