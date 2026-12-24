@@ -1,7 +1,7 @@
 # before-issue-create: a reminder, not a guarantee. It judges filings and adds of the owner-approved
 # label, on Bash and PowerShell. The label goes on only as gh issue edit <N> -R owner/name
 # --add-label owner-approved, as the whole command, when the owner's last typed message (read from the chat log at
-# transcript_path) is an approve and the hand-off it answers has a "#<N> Title:" header for that
+# transcript_path) is a yes and the hand-off it answers has a "#<N> Title:" header for that
 # issue (Test-OwnerYes); the owner then sees "Approved: <repo>#<N> <title>", written here. A filing
 # that carries the label or whose body's first line starts with Owner-approved: is denied, and so
 # is any other add (a gh api write naming it, graphql, two issues), and a shell command naming a
@@ -206,7 +206,7 @@ function Get-Distance([string]$a, [string]$b) {
   return $prev[$b.Length]
 }
 
-# Whether a typed message is a plain yes: one word starting with a, within two letters of approve,
+# Whether a typed message is a plain approve: one word starting with a, within two letters of approve,
 # approved or approval, optionally after yes, ok or okay. Any ? fails (a question is not a yes).
 function Test-ApproveWords([string]$message) {
   if ($message -match '\?') { return $false }
@@ -216,6 +216,52 @@ function Test-ApproveWords([string]$message) {
   $w = $words[0]
   if ($w -cnotmatch '^a[a-z]*$') { return $false }
   foreach ($target in 'approve', 'approved', 'approval') { if ((Get-Distance $w $target) -le 2) { return $true } }
+  return $false
+}
+
+# Whether a typed message holds the owner's other yes, "cowabunga", anywhere in it. Any word can
+# surround it, so this lists what refuses, and leans that way: a wrong refusal costs one more ask, a
+# wrong yes approves work. Refused: a question, a digit (a yes to one issue of several), a quoted
+# line, markup (a slash command or a paste is logged inside tags), and a no, a condition or a change
+# in the words below, quoted or not. The word itself counts only on its own: not in quotes, nor as
+# part of a path, link or name. Still passes: a question, change or limit in words not listed,
+# and a paste with no tags or quotes. AGENTS.md tells the agent a question, change or limit is no yes.
+$REFUSING_WORDS = @(
+  'no', 'not', 'nope', 'nah', 'nor', 'none', 'neither', 'never', 'cannot', 'stop', 'cancel', 'reject',
+  'decline', 'refuse', 'dont', 'don', 'cant', 'wont', 'shouldnt', 'isnt', 'doesnt', 'didnt', 'wouldnt',
+  'couldnt', 'arent', 'wasnt', 'werent', 'havent', 'hasnt', 'hadnt', 'aint', 'mustnt', 'neednt', 'shant',
+  'wait', 'hold', 'until', 'till', 'yet', 'if', 'unless', 'later', 'before', 'after', 'once', 'when',
+  'almost', 'pending', 'maybe', 'tomorrow', 'rather', 'whether', 'wonder',
+  'but', 'except', 'only', 'just', 'first', 'second', 'last', 'top', 'instead', 'change', 'changes',
+  'needs', 'remove', 'drop', 'without', 'add', 'also', 'rename', 'fix', 'replace', 'make', 'update',
+  'tweak', 'move', 'swap',
+  'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'both', 'other')
+# Happy phrases that hold a refusing word. One is taken out before the refusals are read only when
+# the thought ends there, or ends with the word itself: "make it so the title is blue" is a change.
+$CHEERS = '\b(?:cant wait|no notes|no changes|just do it|make it so|make it happen)\b(?=(?:\s+[ck]owa?bunga+)?\s*(?:[.,!;\n]|$))'
+$ASK_VERBS = 'should|shall|can|could|would|will|does|did|is|are'
+$ASKING = "(?:^|[.,!;:\n])\s*(?:$ASK_VERBS|was|were|has|have|am|may|what|why|how|who|which|where)\b" +
+  "|\b(?:$ASK_VERBS)\s+(?:we|i|you|it|this|that)\b|\bdo\s+(?:we|i|you)\b"
+# A word that stands alone, so design/258-cowabunga.md and example.com/cowabunga do not count.
+$ALONE = "(?<![\w/\\@='#+&~%-]|\w\.)[ck][a-z]+(?![\w/\\@='#+&~%-]|\.\w)"
+function Test-Cowabunga([string]$message) {
+  if ($message -match '\?|\d|<[a-z/]|(?m)^\s*>') { return $false }
+  # Curly quotes are built by code: PowerShell reads a literal one as a string delimiter.
+  $text = $message.ToLowerInvariant() -replace "[$([char]0x2018)$([char]0x2019)]", "'" -replace "[$([char]0x201C)$([char]0x201D)]", '"'
+  # A backtick or acute accent between letters is a mistyped apostrophe.
+  $text = $text -replace "(?<=[a-z])[``$([char]0x00B4)](?=[a-z])", "'"
+  foreach ($quote in '"', '`') { if (($text.Split($quote).Count - 1) % 2) { return $false } }
+  $judged = $text -replace "'", '' -replace $CHEERS, ' '
+  if ($judged -match $ASKING) { return $false }
+  # Repeated letters shrink to one, so "noooo" refuses and "cowabungaaa" counts.
+  foreach ($m in [regex]::Matches($judged, '[a-z]+')) {
+    if ($REFUSING_WORDS -ccontains $m.Value -or $REFUSING_WORDS -ccontains ($m.Value -creplace '(.)\1+', '$1')) { return $false }
+  }
+  $own = $text -replace '"[^"]*"', ' ' -replace '`[^`]*`', ' ' -replace "(?<![a-z])'[^']*'(?![a-z])", ' '
+  foreach ($m in [regex]::Matches($own, $ALONE)) {
+    $w = $m.Value -creplace '(.)\1+', '$1'
+    if ($w.Length -ge 7 -and $w.Length -le 11 -and (Get-Distance $w 'cowabunga') -le 2) { return $true }
+  }
   return $false
 }
 
@@ -233,7 +279,7 @@ function Get-EntryText($entry) {
 # per yes (.run_state/approvals.log). A subagent never approves.
 function Test-OwnerYes($payload, [string]$repo, [string]$number) {
   $no = { param($why, $short) @{ Ok = $false; Why = $why; Short = $short } }
-  if ($payload.PSObject.Properties['agent_id'] -and $payload.agent_id) { return & $no 'a subagent cannot approve' 'Only the main session tags, after your approve.' }
+  if ($payload.PSObject.Properties['agent_id'] -and $payload.agent_id) { return & $no 'a subagent cannot approve' 'Only the main session tags, after your yes.' }
   if ($repo -cnotmatch '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$') { return & $no 'its repo could not be read as owner/name' 'Its repo could not be read.' }
   $path = $payload.transcript_path
   if ($path -isnot [string] -or -not (Test-Path -LiteralPath $path -PathType Leaf)) { return & $no 'the chat log could not be read; try again' 'The chat log could not be read yet.' }
@@ -259,7 +305,8 @@ function Test-OwnerYes($payload, [string]$repo, [string]$number) {
   }
   if ($human.Count -eq 0) { return & $no 'no typed message from the owner is in the chat log yet; try again' 'No message from you is in the log yet.' }
   $last = $human[-1]
-  if (-not (Test-ApproveWords (Get-EntryText $entries[$last]))) { return & $no 'the owner''s last message is not an approve' 'Your last message was not an approve.' }
+  $typed = Get-EntryText $entries[$last]
+  if (-not ((Test-ApproveWords $typed) -or (Test-Cowabunga $typed))) { return & $no 'the owner''s last message is not a yes' 'Your last message was not a clear approve or cowabunga.' }
   $from = if ($human.Count -gt 1) { $human[-2] + 1 } else { 0 }
   $texts = @()
   for ($i = $from; $i -lt $last; $i++) {
@@ -278,7 +325,7 @@ function Test-OwnerYes($payload, [string]$repo, [string]$number) {
   New-Item -ItemType Directory -Force -Path $dir | Out-Null
   $log = Join-Path $dir 'approvals.log'
   $key = "$($entries[$last].uuid) $repo#$number"
-  if ((Test-Path -LiteralPath $log) -and (@(Get-Content -LiteralPath $log) -ccontains $key)) { return & $no 'this yes already tagged that issue' 'Already tagged on this approve.' }
+  if ((Test-Path -LiteralPath $log) -and (@(Get-Content -LiteralPath $log) -ccontains $key)) { return & $no 'this yes already tagged that issue' 'Already tagged on this yes.' }
   Add-Content -LiteralPath $log -Value $key -Encoding utf8
   return @{ Ok = $true; Title = (Get-IssueTitle $repo $number) }
 }
@@ -316,7 +363,7 @@ try {
   if ($text -imatch $TRANSCRIPT) { Write-Deny 'it names a chat log under .claude/projects, which holds the record of the owner''s yes'; exit 0 }
 
   # owner-approved goes on in one way only: gh issue edit <N> -R owner/name --add-label
-  # owner-approved, as the whole command, right after the owner's typed approve of a hand-off that
+  # owner-approved, as the whole command, right after the owner's typed yes to a hand-off that
   # named <N> (Test-OwnerYes). Every other add (a second label with it, two issues, a gh api write
   # that names it, graphql) is denied. Removing the label stays allowed.
   # The allow covers the whole command, so the tag command must be the whole command (nothing

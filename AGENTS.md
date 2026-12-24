@@ -31,6 +31,7 @@ The one thing he cannot use is a problem you knew about and held until the work 
 ## Rules
 
 - The owner decides what to build and whether to ship it. Models decide how. No human settles a review finding.
+- The owner's "cowabunga" is a yes only to your last ask, unless the message asks, refuses, changes or limits anything.
 - CI and hooks own the boring checks, and prose never repeats them. `WHAT-IT-CHECKS.md` says what each one catches and misses.
 - The buildlog (`BUILDLOG.md`, fed by `buildlog/`) is the only history. Keep no other log or diary.
 - Skills live in `.claude/skills/`. Move them to `.agents/skills/` when that becomes the standard.
@@ -41,7 +42,7 @@ The one thing he cannot use is a problem you knew about and held until the work 
 ## Labels
 
 - `needs-issue-review`: every issue is born with it. Clear it when the issue review passes.
-- `owner-approved`: added right after the owner replies "approve" to a hand-off naming the issue; the `before-issue-create` hook refuses it otherwise.
+- `owner-approved`: added right after the owner's yes to its hand-off; a hook refuses it otherwise.
 - `hard`: the run uses the `hard` award in `seats.json`.
 - `unverified-issue`: set by CI, never by an agent (`WHAT-IT-CHECKS.md`).
 
