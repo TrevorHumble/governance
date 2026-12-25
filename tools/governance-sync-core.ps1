@@ -59,17 +59,22 @@ function Invoke-GitCaptureRaw {
   }
 }
 
-# Get-FileSha256 -- SHA-256 of a file's bytes, lowercase hex. Get-FileHash's
-# .Hash is uppercase; the retired-entry schema (tests/governance-manifest.test.js)
-# requires lowercase, so every producer and consumer of a sha256 value agrees on
-# case without a caller having to remember to normalize it.
+# Get-FileSha256 -- SHA-256 of the bytes at a full path, in the lowercase hex
+# the retired-entry schema (tests/governance-manifest.test.js) requires. .NET
+# does the hashing because Windows PowerShell 5.1 cannot load Get-FileHash when
+# PowerShell 7 started the run through another process, such as node.
 function Get-FileSha256 {
   param(
     [Parameter(Mandatory = $true)]
     [string]$Path
   )
-  $hash = Get-FileHash -LiteralPath $Path -Algorithm SHA256
-  return $hash.Hash.ToLowerInvariant()
+  $sha = [System.Security.Cryptography.SHA256]::Create()
+  try {
+    $bytes = $sha.ComputeHash([System.IO.File]::ReadAllBytes($Path))
+  } finally {
+    $sha.Dispose()
+  }
+  return [System.BitConverter]::ToString($bytes).Replace('-', '').ToLowerInvariant()
 }
 
 # ConvertTo-RepoRelativeSlash -- absolute path under $RootFull, repo-relative,

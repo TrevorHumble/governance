@@ -34,19 +34,24 @@ const wordPattern = (word) => new RegExp(`(?<!\\p{L})${escapeRegex(word)}(?!\\p{
 const ANYWHERE_PATTERNS = ANYWHERE_PHRASES.map((word) => ({ word, re: phrasePattern(word) }));
 const WHOLE_WORD_PATTERNS = WHOLE_WORDS.map((word) => ({ word, re: wordPattern(word) }));
 
+const PATTERNS = {
+  all: [...ANYWHERE_PATTERNS, ...WHOLE_WORD_PATTERNS],
+  phrases: ANYWHERE_PATTERNS,
+  filler: WHOLE_WORD_PATTERNS,
+};
+
 function lineOf(text, index) {
   let line = 1;
   for (let i = text.indexOf('\n'); i !== -1 && i < index; i = text.indexOf('\n', i + 1)) line += 1;
   return line;
 }
 
-// files: [{ path, text, scope }], scope 'all' (phrases and filler) or 'phrases' (phrases only).
+// files: [{ path, text, scope }], scope 'all', 'phrases' or 'filler'.
 // Returns [{ path, line, word }] sorted by path, then line.
 function findBannedWords(files) {
   const hits = [];
   for (const { path, text, scope } of files) {
-    const patterns =
-      scope === 'all' ? [...ANYWHERE_PATTERNS, ...WHOLE_WORD_PATTERNS] : ANYWHERE_PATTERNS;
+    const patterns = PATTERNS[scope];
     for (const { word, re } of patterns) {
       for (const m of text.matchAll(re)) hits.push({ path, line: lineOf(text, m.index), word });
     }

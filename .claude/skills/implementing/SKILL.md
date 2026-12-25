@@ -2,7 +2,7 @@
 name: implementing
 description: Use when you are handed a reviewed issue to build, so the work meets its story and the review is uneventful.
 metadata:
-  reads: 'standards/deciding.md standards/edge-cases.md .claude/skills/writing-acceptance-criteria/SKILL.md'
+  reads: 'standards/deciding.md standards/edge-cases.md standards/writing.md .claude/skills/writing-acceptance-criteria/SKILL.md'
 ---
 
 # Implementing
@@ -11,7 +11,7 @@ You have a reviewed issue, and the build is yours. A fresh reviewer reads it lat
 
 ## Before you write
 
-Read every prior-art path the issue names, and reuse what is there. Before you call a library or framework API, read its own documentation or source. Memory is often of another version.
+Read every prior-art path the issue names, and reuse what is there. Before you call a library or framework API, read its own documentation or source. Memory is often of another version. Read `standards/writing.md`, and write every comment by its rules.
 
 ## Build to the review bar
 

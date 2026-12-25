@@ -26,12 +26,6 @@ Flag: `validateOrder(o)` runs in `placeOrder` and its result is dropped, so noth
 
 Not a finding: a guard that has recorded instances of the failure, or a dated trigger. Look for one before you raise this; "I did not find one" without looking is not evidence.
 
-## Comment
-
-Flag: `// subtract the discount from the total` above `total -= discount`. It repeats the code.
-
-Not a finding: `// amounts are in cents, so never use floats` above a constant. It gives a reason the code cannot, so praise it.
-
 ## A clean change
 
 A 15-line `retry(fn, times)` with a comment on why the delay doubles, and tests for success and for giving up. Small interface, hidden work, nothing to flag: `praise:` and stop.

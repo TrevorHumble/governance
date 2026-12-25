@@ -20,6 +20,10 @@ Remove and don't include unnecessary information: every line is necessary and ma
 
 Name each title, label and heading like a label on a box: the name of the contents. "Design principles", not "Rules every card follows"; "Demos", not "See it work".
 
+## Code comments
+
+These rules cover code comments. A comment gives only a reason or limit the code cannot show; a comment or docstring heading a file, class or function may also give the contract a caller needs. Tool directives and copied upstream files are exempt.
+
 ## Evidence in findings
 
 Quote the line, the word, or the output. A finding without a quotation is not a finding.
