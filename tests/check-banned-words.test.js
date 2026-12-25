@@ -59,6 +59,11 @@ describe('findBannedWords', () => {
     expect(findBannedWords([file(P2, 'phrases')])).toHaveLength(1);
   });
 
+  it('ignores a phrase in a filler-only file but still finds a filler word there', () => {
+    expect(findBannedWords([file(P1, 'filler')])).toEqual([]);
+    expect(findBannedWords([file(FILL, 'filler')])).toHaveLength(1);
+  });
+
   it('sorts hits by path, then line', () => {
     const hits = findBannedWords([
       file(`\n${P1}`, 'all', 'b.md'),
@@ -98,6 +103,29 @@ describe('main on a scratch repo', () => {
     expect(r.exitCode).toBe(1);
     expect(r.lines).toContain(`standards/s.md:2: banned word "${P1}"`);
     expect(r.lines.at(-1)).toBe('banned words: 1 hit(s) in 1 file(s)');
+  });
+
+  it.each(['a.js', 'a.mjs', 'a.cjs', 'a.ts', 'a.jsx', 'a.tsx', 'tools/a.ps1', 'a.py'])(
+    'fails on a filler word in a comment in %s, and passes a phrase there',
+    (rel) => {
+      const r = main({ root: makeRepo({ 'standards/s.md': 'ok', [rel]: `# ${P1}\n# ${FILL}` }) });
+      expect(r.exitCode).toBe(1);
+      expect(r.lines).toEqual([
+        `${rel}:2: banned word "${FILL}"`,
+        'banned words: 1 hit(s) in 1 file(s)',
+      ]);
+    }
+  );
+
+  it('skips code in the upstream copy and in vendor/skills', () => {
+    const r = main({
+      root: makeRepo({
+        'standards/s.md': 'ok',
+        '.claude/skills/impeccable/scripts/x.js': `// ${FILL}`,
+        'vendor/skills/x/x.js': `// ${FILL}`,
+      }),
+    });
+    expect(r.exitCode).toBe(0);
   });
 
   it('fails on a filler word in a tracked .md file and names the word', () => {
