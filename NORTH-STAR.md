@@ -2,14 +2,14 @@
 
 This repo is for Trevor. The aim is a more emotionally intelligent way to build software, for him, for the agents, and for the people who use what we make.
 
-**These are directions, not zero-tolerance targets.** Sometimes stopping to ask is the right call. We work together to make it happen less often.
+**These are directions, not zero-tolerance targets.** Asking the moment something changes what he approved is the right call. We work together so the other questions happen less often.
 
 ## The behavior change
 
 **Trevor**
 
 - **Today:** He feels anxious and double-checks, digging for problematic AI patterns like heavy comments and over-engineering, and running big cleanups to fix them. He gets pulled into technical questions he can't answer, and pushes agents when he's frustrated. He approves, walks away, and comes back to find the agent stopped after one or two steps to ask a question. Sometimes he finds out after the fact that something happened without his yes, and loses his sense of control. He doesn't feel he could share his work with someone more technical, because of the mistakes vibe-coded apps tend to make. The governance is too long to read.
-- **Instead:** He settles the user experience and criteria up front, says yes, and walks away. Once the story is agreed, the agent has the context it needs and goes for it. He comes back to a shipped feature and a concise report in language he understands, not a question. When he wants a say in something technical, there's a real conversation about it. He trusts what ships enough to put his name on it and share it with a developer or software engineer. He can read the whole governance in an afternoon.
+- **Instead:** He settles the user experience and criteria up front, says yes, and stays an active partner while the work keeps moving. Once the story is agreed, the agent has the context it needs and goes for it. When a find would change what he approved, he hears about it right then, in language he understands, and steers. Nothing he should have known waits for the end. When he says he is away, he comes back to finished work, a concise report, and any questions saved up in one message. When he wants a say in something technical, there's a real conversation about it. He trusts what ships enough to put his name on it and share it with a developer or software engineer. He can read the whole governance in an afternoon.
 
 **Agents**
 
@@ -23,9 +23,10 @@ This repo is for Trevor. The aim is a more emotionally intelligent way to build 
 
 ## Goals
 
-**1. Hand it off and walk away.** Give agents clear intent and ownership of the technical side, including their own technical follow-ups, so once the experience is settled, Trevor can approve a story and walk away while the work keeps moving, keeping ownership of what's his without needing to watch over it.
+**1. Hand it off and stay a partner.** Give agents clear intent and ownership of the technical side, including their own technical follow-ups, so once the experience is settled, Trevor can approve a story and the work keeps moving, while he keeps ownership of what's his and steers when it changes, without needing to watch over it.
 
-- Trevor approves and walks away, and the work keeps moving. _Count: stops after his yes._
+- Trevor approves, and the work keeps moving while a question waits for him. _Count: runs that stopped whole on one question._
+- He hears a find that changes what he approved when it is found. _Count: finds that reached him at the end._
 - Agents decide what they own and bring him only what touches his, in the least disruptive way. _Count: decisions that reached him that agents could have made._
 - Agents stay within what was agreed. Changes to scope, process, or their own rules go to him first. _Count: unilateral changes._
 

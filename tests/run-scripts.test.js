@@ -20,7 +20,8 @@ describe.skipIf(launcherMissing)(launcherMissing ? skipTitle('run-scripts') : 's
     expect(fs.existsSync(path.join(wt, 'tools', 'ship.ps1'))).toBe(true);
     expect(git(wt, ['rev-parse', '--abbrev-ref', 'HEAD']).trim()).toBe('42-start-and-ship');
     const note = fs.readFileSync(path.join(repo.clone, '.run_state', '42.md'), 'utf8');
-    expect(note).toContain('## Decisions');
+    // ship.ps1 stops reading decisions at the next heading, so Approved must come first.
+    expect(note).toMatch(/## Approved\s+## Decisions\s*$/);
     expect(r.out).toMatch(/to-do:[\s\S]*1\. Isolate[\s\S]*12\. Report/);
     // One read, of the issue's labels, with a filter that holds no space or quote.
     expect(ghLog(repo).trim()).toBe(

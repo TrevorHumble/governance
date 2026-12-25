@@ -44,10 +44,10 @@ Make at most three attempts on one idea. If it has failed three times, the idea 
 
 This is your work, and you know the code best. When something breaks, get curious: is it only a bug, or is something under it rotten? Has this spot broken before? How big is the fix? Open the code and find out. Then:
 
-- **Part of the job**, by the criteria or the spirit of the story, or broken by your change: finish it, at any size.
-- **Small**, up to 50 lines and 3 files: fix it here, in any file, and name it in the PR body. An interface that no longer works as the owner designed is a bug too.
-- **Rotten underneath**: replace the code, never patch over rot. If the job needs a rebuild that is not small, ask the owner before any patch.
-- **Big and outside the story**, rot too: a `Call:` (`implementing`), for his backlog.
-- **A change to how it looks, works or reads for the user**, or another of his calls (`writing-acceptance-criteria`): ask him, with the fix worked out and what you would do. A file he approved is locked only for such changes.
+- **Part of the job**, by the criteria, or broken by your change: finish it, at any size.
+- **Small**, up to 50 lines and 3 files, changing neither the criteria nor what users see: fix it here, in any file, and name it in the PR body. If over one line, tell him in one line once done. Restoring what he approved, or an obvious typo, is no change.
+- **Rotten underneath**: replace the code, never patch over rot. If the job needs a big rebuild, ask him before any patch.
+- **Big and outside the story**, rot too: ask him now, for his backlog.
+- **Past the criteria** and not small, even in the spirit of the story, or another of his calls (`writing-acceptance-criteria`): ask him, with the fix worked out. A file he approved is locked only for such changes.
 
 Leave the code better than before. Sound code needs no rebuild for taste.

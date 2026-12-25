@@ -36,7 +36,7 @@ fi
 is_code="$("$_ps" -NoProfile -ExecutionPolicy Bypass -Command ". '$root/tools/issue-core.ps1'; if (Test-StagedHasCode) { 'CODE' } else { 'DOC' }" 2>/dev/null)" || is_code=""
 is_code="$(printf '%s' "$is_code" | tr -d '[:space:]')"
 # A reminder on every commit. It never changes the exit code.
-echo "commit-msg: noticed anything? Find the cause and fix it, or make it a Call in the run note." >&2
+echo "commit-msg: noticed anything? Find the cause and fix it, or ask the owner now." >&2
 if [ "$is_code" = "DOC" ]; then
   exit 0
 fi

@@ -466,6 +466,20 @@ describe.skipIf(launcherMissing)(launcherMissing ? skipTitle('run-scripts') : 's
     expect(ok.out).toContain('owner:');
   });
 
+  it('merges on green once a missing item was asked, answered and re-checked as listed', () => {
+    const repo = shipRepo(
+      'Changed the thing.\n- Asked: rebuild the export module? Answer: yes, in its own issue'
+    );
+    review(repo, 'pr-1', true, 42, '- missing: the export module, in the run note\n');
+    const early = run(repo, repo.clone, 'ship.ps1', SHIP);
+    SHIPS_NOTHING(repo, early);
+    review(repo, 'pr-2', true, 42, '- listed: the export module\n');
+    const r = run(repo, repo.clone, 'ship.ps1', SHIP);
+    expect(r.code, r.err).toBe(0);
+    expect(r.out).not.toContain('owner:');
+    expect(ghLog(repo)).toContain('/merge');
+  });
+
   it('the skill and step 09 still name the line and file ship reads', () => {
     const skill = fs.readFileSync(
       path.join(ROOT, '.claude', 'skills', 'reviewing-prs', 'SKILL.md'),
