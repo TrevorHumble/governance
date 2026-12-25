@@ -75,6 +75,22 @@ function parsePlan(raw) {
   };
 }
 
+maybeDescribe('Get-FileSha256', () => {
+  it('hashes a file, lowercase, where Get-FileHash cannot load', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsync-sha-'));
+    const target = path.join(dir, 'a [1].txt');
+    fs.writeFileSync(target, 'hash me\n');
+    const cmd =
+      `function Get-FileHash { throw 'not loadable' }; . '${CORE_SCRIPT}'; ` +
+      `Get-FileSha256 -Path '${target}'`;
+    const r = spawnSync(PS, ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', cmd], {
+      encoding: 'utf8',
+    });
+    fs.rmSync(dir, { recursive: true, force: true });
+    expect(r.stdout.trim()).toBe(sha256hex('hash me\n'));
+  });
+});
+
 maybeDescribe('Get-SyncPlan classification (AC 1)', () => {
   it('partitions shared files into Adds, Updates, and identical-neither by content, not count', () => {
     const parent = fs.mkdtempSync(path.join(os.tmpdir(), 'gsync-parent-'));
