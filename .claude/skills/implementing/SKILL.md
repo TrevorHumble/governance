@@ -7,7 +7,7 @@ metadata:
 
 # Implementing
 
-You have a reviewed issue, and the build is yours. A fresh reviewer reads it later. Build it so that review is boring.
+A fresh reviewer reads your build later. Make that review boring.
 
 ## Before you write
 
@@ -21,9 +21,9 @@ Read every prior-art path the issue names, and reuse what is there. Before you c
 
 ## Decide, and keep going
 
-Technical calls inside the criteria are yours (`standards/deciding.md`, "Decide from the goals"). Would a typical user expect it to work? Then build it: a slug that mangles punctuation is a bug, not a follow-up.
+Technical calls inside the criteria are yours (`standards/deciding.md`, "Decide from the goals"). If a typical user would expect it to work, build it: a slug that mangles punctuation is a bug, not a follow-up.
 
-Ask the owner as `AGENTS.md`, "Working together", says: in chat, the moment you find it. Log each ask as `- Asked: <question>` under `## Decisions` in the run note, add `Answer: <his words>` to that line when he replies, and keep building what does not wait on it; ship stops while one has no answer. Before a trade-off reaches him, look for the design that keeps both. What "Stewardship" leaves for his backlog, or a cost users will feel, is a `- Call:` line, written when found, in a user's words: what goes wrong, the test result (or why none), the cause, the fix and its size, and what you would do. It holds the merge (step 11).
+Ask the owner as `AGENTS.md`, "Working together", says, and about a cost users will feel. Log each ask as `- Asked: <question>` under `## Decisions` in the run note, and add `Answer: <his words>` to that line when he replies; ship stops until then. Put a find there in a user's words: what goes wrong, the test result (or why none), the cause, the fix and its size, and what you would do. Before a trade-off reaches him, look for the design that keeps both. While he is away, a big find outside the story is a `- Call:` line instead. It holds the merge (step 11); if he answers before ship stops for him, make it an `Asked:` line.
 
 ## Write it down
 

@@ -22,7 +22,7 @@ You edited {path}. Check {docs} still match the code.
 
 ## after-edit-call
 
-Did you find the cause and size the fix? If it is small or part of the job, it is yours: finish it now.
+Small or part of the job? Fix it now. Otherwise ask him; a Call is only for while he is away.
 
 ## before-reply
 

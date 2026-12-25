@@ -109,7 +109,7 @@ maybeDescribe('.githooks/commit-msg', () => {
     const res = tryCommit(dir, files, message);
     expect(res.status).toBe(0);
     expect(res.stderr).toContain(
-      'noticed anything? Find the cause and fix it, or make it a Call in the run note.'
+      'noticed anything? Find the cause and fix it, or ask the owner now.'
     );
   });
 

@@ -51,7 +51,7 @@ Write the answer under `## Decisions` in the run note: `Security review: ran, <c
 
 Then start one fresh PR reviewer with `reviewing-prs`. Hand over the issue and a neutral summary, not your reasoning: `standards/reviewing.md` § "Independence". Put the specialists' blockers and re-checks in the briefing. Add the output, or "none", of the tests the change adds or touches, on the reviewed tree. `checkCommands.test` waits for step 11.
 
-Give the run note's and saved replies' paths, and `## Decisions` verbatim (`reviewing-prs`, "The owner's list"). Make each `missing:` line a `- Call:` line.
+Give the run note's and saved replies' paths, and `## Approved` and `## Decisions` verbatim (`reviewing-prs`, "The owner's list"). Ask the owner about each `missing:` line now, log it (`implementing`), and have the reviewer re-check its list.
 
 On a FAIL, fix every `blocker:` and answer every `question:`, then re-check per `standards/reviewing.md` § "Re-check rounds". A contested finding goes to `refereeing`, once.
 

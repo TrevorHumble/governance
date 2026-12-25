@@ -156,7 +156,7 @@ if ($Lane) {
   Write-Output "run note: $note (kept)"
 } else {
   New-Item -ItemType Directory -Force -Path $stateDir | Out-Null
-  $body = @("# $Issue $words", '', 'Step: 03 research.', 'Owner''s last answer: none yet.', '', '## Decisions', '')
+  $body = @("# $Issue $words", '', 'Step: 03 research.', 'Owner''s last answer: none yet.', '', '## Approved', '', '## Decisions', '')
   Set-Content -LiteralPath $note -Value $body -Encoding utf8
   Write-Output "run note: $note"
 }

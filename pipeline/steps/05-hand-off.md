@@ -1,6 +1,6 @@
 # 05-hand-off
 
-The hand-off asks for the owner's time, so make the ask short. Write the draft into the run's issue, send one message, and wait.
+Write the draft into the run's issue, send one short message, and wait.
 
 ## Message format
 
@@ -18,7 +18,7 @@ Approve?
 
 The first line must start `#<N> Title:` (or `owner/name#<N> Title:` for an issue in another repo), and the message must end `Approve?`: the hook reads both to know the scope of the owner's yes. Several issues in one hand-off each get a separate `#<N> Title:` line.
 
-Write for the owner calls listed in `writing-acceptance-criteria` under "Whose call". Leave out implementation detail; the models decide implementation, and the owner needs none of the detail. A criterion starting `Found:` (`writing-issues`) retains the `Found:` prefix in the message, so the owner sees the criterion was not an owner request.
+Write for the owner calls listed in `writing-acceptance-criteria` under "Whose call". Leave out implementation detail, which the models decide. A criterion retains its `Found:` prefix (`writing-issues`), so the owner sees he did not request it.
 
 Judge `Hard:` by `pipeline/PIPELINE.md`, "Hard test"; the owner's reply settles the call.
 
@@ -26,7 +26,7 @@ Judge `Hard:` by `pipeline/PIPELINE.md`, "Hard test"; the owner's reply settles 
 
 In a child repo (`governanceHome` is not `self` in `repo-profile.json`), skip this section: leave the Token change and Cut proposed lines out of the message. Otherwise, measure the number before writing the message. `writing-issues` defines the number.
 
-An approved cut or cap request becomes a Done-when line, so the request gets checked like any other criterion.
+An approved cut or cap request becomes a Done-when line, checked like any other.
 
 ## Write, then send
 
@@ -56,4 +56,10 @@ If the owner asks for a change, edit the issue body and resend the whole message
 
 ## Criteria changed after approval
 
-If a criterion changes after the owner's approve, remove `owner-approved` and resend the whole message; if step 07 already passed, also put `needs-issue-review` back. Both reviewers then re-check at step 07: the hook holds the issue reviewer until the owner approves again (`spawn-check`, `WHAT-IT-CHECKS.md`); the architecture reviewer waits only because this step's order puts it there.
+Send what you found, the criterion old and new, and what you would do, several asks numbered in one message. The label and body wait for his answer.
+
+- **Yes:** log the new criterion and his words (`implementing`), edit the criterion and plan, and put `needs-issue-review` back. Both step 07 reviewers re-check the changed lines before you build.
+- **No:** log it; the issue stands.
+- **Unclear:** ask again.
+
+A changed story is a new hand-off: swap `owner-approved` for `needs-issue-review` and resend the whole message.

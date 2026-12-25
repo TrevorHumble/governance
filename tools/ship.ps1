@@ -204,13 +204,13 @@ function Assert-NoOverlap([string]$Route = 'Catch up, commit, and run ship again
   if ($LASTEXITCODE -ne 0) { Stop-Ship "$($fresh -join ' ') Nothing was pushed or merged. $Route" }
 }
 
-# The PR reviewer checks the owner's list (the Call lines) against the whole record and ends each
-# reply with "Owner list: checked" (#254, reviewing-prs). Only this issue's newest PR review counts:
+# The PR reviewer checks the owner's list (the Asked and Call lines) against the whole record and
+# ends each reply with "Owner list: checked" (#254, reviewing-prs). Only this issue's newest PR review counts:
 # .review_state/<Issue>-pr-<round>.md, rounds compared as numbers, any other name ignored, so a
 # re-check that dropped the line, or another issue's reply, never passes. Each "missing:" line it
-# names must have become a Call, or the thing would reach the owner after the merge. The first line
-# follows echoedTree in scripts/check-review-evidence-core.js. The saved reply is the agent's copy,
-# as for check:evidence.
+# names must have become a Call, or been asked and then re-checked as listed, or the thing would
+# reach the owner after the merge. The first line follows echoedTree in
+# scripts/check-review-evidence-core.js. The saved reply is the agent's copy, as for check:evidence.
 function Assert-OwnerListChecked([int]$Calls) {
   $dir = Join-Path (Get-Location) '.review_state'
   $pattern = "^$Issue-pr-(\d+)\.md$"
@@ -232,7 +232,7 @@ function Assert-OwnerListChecked([int]$Calls) {
   }
   $missing = @($lines | Where-Object { $_ -match '^[\W\d_]*missing[\W_]*:' -and $_ -notmatch '(?i)missing[\W_]*:[\W_]*none[\W_]*$' }).Count
   if ($missing -gt $Calls) {
-    Stop-Ship "$name lists $missing missing item(s) for the owner, but the run note has $Calls Call line(s). Write each as a Call line (pipeline/steps/09-pr-review.md). Nothing was merged."
+    Stop-Ship "$name lists $missing missing item(s) for the owner, but the run note has $Calls Call line(s). Ask him about each, log it as the implementing skill says, and have the reviewer re-check its list (pipeline/steps/09-pr-review.md). Nothing was merged."
   }
 }
 
