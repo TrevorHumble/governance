@@ -65,7 +65,7 @@
       {
         "path": "tools/governance-sync-core.ps1",
         "lines": 844,
-        "why": "One job: the sync planner, read-only logic the wrapper and tests share."
+        "why": "The sync planner, and the git reader both commit hooks share with it. All read-only."
       }
     ]
   }

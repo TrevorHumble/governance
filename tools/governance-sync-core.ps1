@@ -11,52 +11,69 @@
 #
 # Windows PowerShell 5.1-compatible: no ternary, no ??, no &&, no ||.
 
-# Invoke-GitCaptureRaw -- runs a git command via Start-Process, redirecting
-# stdout and stderr to temp files, and returns the raw decoded stdout string
-# plus the exit code. The one home for reading git output NUL-safely instead
-# of PowerShell's own "$(& git ...)" capture. Error policy is the caller's:
-# nothing here is caught, and $ErrorActionPreference = 'Stop' is set
-# function-scoped so a genuine PowerShell error (git missing from PATH, a
-# temp directory that is full or read-only) actually propagates rather than
-# being swallowed. Full rationale and the byte guarantee this actually
-# gives: DESIGN.md at the governance-v1 tag.
+# Invoke-GitCaptureRaw -- runs a git command and returns its exit code and its
+# stdout, decoded as UTF-8. The capture "$(& git ...)" splits and garbles git's
+# -z output, and Start-Process can lose all of it on Linux
+# (design/253-one-git-reader.md).
 #
-# Two traps every caller must not walk into: -ArgumentList joins its
-# elements with a plain space and applies no quoting, so never pass a path
-# through it, use -WorkingDirectory instead; and -RedirectStandardError is a
-# real temp file, not the NUL device name, which is an ordinary file on a
-# POSIX runner that nothing removes.
+# $ErrorActionPreference = 'Stop' makes a missing git or folder throw.
+#
+# The arguments are joined with spaces and not quoted, so pass a path only
+# through -WorkingDirectory.
 function Invoke-GitCaptureRaw {
   param(
     [Parameter(Mandatory = $true)] [string[]]$ArgumentList,
     [string]$WorkingDirectory
   )
   $ErrorActionPreference = 'Stop'
-  $outFile = $null
-  $errFile = $null
+  $info = New-Object System.Diagnostics.ProcessStartInfo
+  # The full path, because .NET would run a file named git in the current folder first.
+  $info.FileName = (Get-Command -Name git -CommandType Application -TotalCount 1).Source
+  $info.Arguments = $ArgumentList -join ' '
+  # .NET does not follow Set-Location, so the folder is resolved first.
+  if ($WorkingDirectory) {
+    $info.WorkingDirectory = (Resolve-Path -LiteralPath $WorkingDirectory).ProviderPath
+  } else {
+    $info.WorkingDirectory = (Get-Location -PSProvider FileSystem).ProviderPath
+  }
+  $info.UseShellExecute = $false
+  $info.RedirectStandardOutput = $true
+  $info.RedirectStandardError = $true
+  $proc = [System.Diagnostics.Process]::Start($info)
   try {
-    $outFile = [IO.Path]::GetTempFileName()
-    $errFile = [IO.Path]::GetTempFileName()
-    $startArgs = @{
-      FilePath               = 'git'
-      ArgumentList           = $ArgumentList
-      NoNewWindow            = $true
-      Wait                   = $true
-      PassThru               = $true
-      RedirectStandardOutput = $outFile
-      RedirectStandardError  = $errFile
-    }
-    if ($WorkingDirectory) { $startArgs['WorkingDirectory'] = $WorkingDirectory }
-    $proc = Start-Process @startArgs
-    $bytes = [IO.File]::ReadAllBytes($outFile)
+    # Both streams are read before the wait, or git would hang once one filled up.
+    $errors = $proc.StandardError.ReadToEndAsync()
+    $bytes = New-Object System.IO.MemoryStream
+    $proc.StandardOutput.BaseStream.CopyTo($bytes)
+    $proc.WaitForExit()
+    [void]$errors.Result
     return [PSCustomObject]@{
       ExitCode = $proc.ExitCode
-      Output   = [System.Text.Encoding]::UTF8.GetString($bytes)
+      Output   = [System.Text.Encoding]::UTF8.GetString($bytes.ToArray())
     }
   } finally {
-    if ($null -ne $outFile) { Remove-Item -LiteralPath $outFile -Force -ErrorAction SilentlyContinue }
-    if ($null -ne $errFile) { Remove-Item -LiteralPath $errFile -Force -ErrorAction SilentlyContinue }
+    $proc.Dispose()
   }
+}
+
+# Get-GitPathList -- the paths a git command lists. Pass -z, so a path with a
+# space, an accent or a line break comes back whole. A path that is not valid
+# UTF-8 comes back with U+FFFD in it. Throws when git fails, since an empty
+# list would read as "git found nothing".
+function Get-GitPathList {
+  param(
+    [Parameter(Mandatory = $true)] [string[]]$ArgumentList,
+    [string]$WorkingDirectory
+  )
+  $capture = Invoke-GitCaptureRaw @PSBoundParameters
+  if ($capture.ExitCode -ne 0) {
+    throw "git $($ArgumentList -join ' ') failed with exit code $($capture.ExitCode)"
+  }
+  # git ends every path with a NUL, so nothing after the last one is a path.
+  $lastNul = $capture.Output.LastIndexOf([char]0)
+  # The comma keeps an empty list an array. A plain return would give the caller $null.
+  if ($lastNul -lt 0) { return ,@() }
+  return ,@($capture.Output.Substring(0, $lastNul) -split "`0")
 }
 
 # Get-FileSha256 -- SHA-256 of the bytes at a full path, in the lowercase hex

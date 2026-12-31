@@ -1,7 +1,9 @@
 # issue-core.ps1: issue-number-keyed helpers for the commit-msg gate.
 # Dot-source this file; do not run it directly.
 # Windows PowerShell 5.1-compatible: no ternary, no ??, no &&, no ||.
-# Self-contained: no dependency on any other tools/*.ps1 file.
+# Reads git through Get-GitPathList, from tools/governance-sync-core.ps1.
+
+. (Join-Path $PSScriptRoot 'governance-sync-core.ps1')
 
 # Resolve-IssueNumber: deterministic, two-source resolution. Returns an int > 0,
 # or 0 if unresolvable.
@@ -41,35 +43,11 @@ function Resolve-IssueNumber {
 # Test-StagedHasCode: $true if any staged path is CODE (anything not ending in
 # .md/.markdown, case-insensitive; folder location such as docs/ does NOT
 # exempt a path). Deletions are INCLUDED (no --diff-filter), so a commit that
-# only deletes code files still counts as CODE. NUL-safe path handling guards
-# against non-ASCII or space-containing paths.
+# only deletes code files still counts as CODE. Throws when git cannot be read,
+# since an empty answer would read as "no code staged".
 function Test-StagedHasCode {
-  # NUL-safe git output, kept inline rather than calling the shared
-  # tools/governance-sync-core.ps1 helper (self-contained, per the header).
-  # No -WorkingDirectory: runs against the invoking tree.
-  # $ErrorActionPreference = 'Stop', function-scoped, makes a genuine
-  # PowerShell error propagate rather than read back as "no code staged",
-  # which is what keeps this fail-closed.
   $ErrorActionPreference = 'Stop'
-  $outFile = $null
-  $errFile = $null
-  try {
-    $outFile = [IO.Path]::GetTempFileName()
-    $errFile = [IO.Path]::GetTempFileName()
-    Start-Process -FilePath 'git' `
-      -ArgumentList @('-c', 'core.quotepath=false', 'diff', '--cached', '--name-only', '-z') `
-      -NoNewWindow -Wait -RedirectStandardOutput $outFile -RedirectStandardError $errFile
-    $z = [System.Text.Encoding]::UTF8.GetString([IO.File]::ReadAllBytes($outFile))
-  } finally {
-    if ($null -ne $outFile) { Remove-Item -LiteralPath $outFile -Force -ErrorAction SilentlyContinue }
-    if ($null -ne $errFile) { Remove-Item -LiteralPath $errFile -Force -ErrorAction SilentlyContinue }
-  }
-  $lastNul = $z.LastIndexOf([char]0)
-  $paths = @()
-  if ($lastNul -ge 0) {
-    $paths = @($z.Substring(0, $lastNul) -split "`0")
-  }
-  if (@($paths).Count -eq 0) { return $false }
+  $paths = Get-GitPathList -ArgumentList @('-c', 'core.quotepath=false', 'diff', '--cached', '--name-only', '-z')
   foreach ($p in $paths) {
     if ($p -notmatch '(?i)\.(md|markdown)$') { return $true }
   }

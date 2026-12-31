@@ -28,21 +28,8 @@ function Get-StagedParentOwnedPath {
   if ($null -eq $sharedPathsProp -or $null -eq $sharedPathsProp.Value) {
     throw 'Get-StagedParentOwnedPath: governance-manifest.json has no sharedPaths array (corrupt manifest)'
   }
-  # NUL-safe git output via Invoke-GitCaptureRaw (this file already
-  # dot-sources tools/governance-sync-core.ps1, per the header). No
-  # -WorkingDirectory: this wall always runs against the invoking tree.
-  # Rationale and the byte guarantee this actually gives: DESIGN.md at the
-  # governance-v1 tag.
-  $capture = Invoke-GitCaptureRaw -ArgumentList @('-c', 'core.quotepath=false', 'diff', '--cached', '-z', '--name-only')
-  if ($capture.ExitCode -ne 0) {
-    throw "Get-StagedParentOwnedPath: git diff --cached failed with exit code $($capture.ExitCode)"
-  }
-  $z = $capture.Output
-  $lastNul = $z.LastIndexOf([char]0)
-  $paths = @()
-  if ($lastNul -ge 0) {
-    $paths = @($z.Substring(0, $lastNul) -split "`0")
-  }
+  # No -WorkingDirectory: this wall always runs against the invoking tree.
+  $paths = Get-GitPathList -ArgumentList @('-c', 'core.quotepath=false', 'diff', '--cached', '-z', '--name-only')
   $sharedPaths = @($sharedPathsProp.Value)
   $result = New-Object System.Collections.Generic.List[string]
   foreach ($p in $paths) {

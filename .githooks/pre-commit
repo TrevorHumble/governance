@@ -20,19 +20,12 @@
 # honest-description doc, if it has one, for whether CI backstops this hook locally.
 set -e
 
-# sq -- single-quote-escape a value for interpolation into a PowerShell
-# single-quoted literal (double every embedded '). Applied to every path and
-# every branch name this hook interpolates below: a repo checked out under a
-# path holding an apostrophe, or a branch name holding one, must not break
-# the PowerShell command string it is embedded in.
-sq() {
-  printf '%s' "$1" | sed "s/'/''/g"
-}
-
 root="$(git rev-parse --show-toplevel)"
-root_escaped="$(sq "$root")"
 profile="$root/repo-profile.json"
-profile_escaped="$(sq "$profile")"
+branch="$(git symbolic-ref --short HEAD 2>/dev/null)" || branch=""
+# PowerShell reads these from the environment. In the text of a command, a quote in a branch name
+# or a folder would end the string, and the rest of the name would run.
+export HOOK_ROOT="$root" HOOK_BRANCH="$branch"
 
 if [ ! -f "$profile" ]; then
   # No repo-profile.json: this repo has not declared itself a child. The
@@ -54,7 +47,7 @@ fi
 # default the way Get-RepoProfileValue's contract would.
 profile_state="$("$_ps" -NoProfile -ExecutionPolicy Bypass -Command "
   try {
-    \$p = (Get-Content -LiteralPath '$profile_escaped' -Raw) | ConvertFrom-Json
+    \$p = (Get-Content -LiteralPath \"\$env:HOOK_ROOT/repo-profile.json\" -Raw) | ConvertFrom-Json
   } catch {
     Write-Output 'PARSE_ERROR'
     exit 0
@@ -78,12 +71,9 @@ if [ "$profile_state" = "SELF" ]; then
   exit 0
 fi
 
-branch="$(git symbolic-ref --short HEAD 2>/dev/null)" || branch=""
-branch_escaped="$(sq "$branch")"
-
 is_sync_branch="$("$_ps" -NoProfile -ExecutionPolicy Bypass -Command "
-  . '$root_escaped/tools/ownership-core.ps1'
-  if (Test-IsSyncBranch -Branch '$branch_escaped') { 'YES' } else { 'NO' }
+  . \"\$env:HOOK_ROOT/tools/ownership-core.ps1\"
+  if (Test-IsSyncBranch -Branch \$env:HOOK_BRANCH) { 'YES' } else { 'NO' }
 " 2>/dev/null)" || is_sync_branch=""
 is_sync_branch="$(printf '%s' "$is_sync_branch" | tr -d '[:space:]')"
 
@@ -92,7 +82,6 @@ if [ "$is_sync_branch" = "YES" ]; then
 fi
 
 manifest="$root/governance-manifest.json"
-manifest_escaped="$(sq "$manifest")"
 if [ ! -f "$manifest" ]; then
   echo "pre-commit (BLOCKED): governance-manifest.json is missing. Failing closed." >&2
   exit 1
@@ -116,10 +105,10 @@ fi
 # before the sentinel line.
 staged="$("$_ps" -NoProfile -ExecutionPolicy Bypass -Command "
   \$ErrorActionPreference = 'Stop'
-  . '$root_escaped/tools/ownership-core.ps1'
+  . \"\$env:HOOK_ROOT/tools/ownership-core.ps1\"
   \$sentinel = 'OWNERSHIP_SCAN_OK'
   try {
-    \$m = (Get-Content -LiteralPath '$manifest_escaped' -Raw) | ConvertFrom-Json
+    \$m = (Get-Content -LiteralPath \"\$env:HOOK_ROOT/governance-manifest.json\" -Raw) | ConvertFrom-Json
   } catch {
     Write-Output 'PARSE_ERROR'
     Write-Output \$sentinel
@@ -132,7 +121,7 @@ staged="$("$_ps" -NoProfile -ExecutionPolicy Bypass -Command "
 
 last_line="$(printf '%s\n' "$staged" | tail -n 1)"
 if [ "$last_line" != "OWNERSHIP_SCAN_OK" ]; then
-  echo "pre-commit (BLOCKED): the ownership scan did not complete (tools/ownership-core.ps1 missing, unloadable, or erroring on governance-manifest.json). Failing closed." >&2
+  echo "pre-commit (BLOCKED): the ownership scan did not complete (git failed, or tools/ownership-core.ps1 missing, unloadable, or erroring on governance-manifest.json). Failing closed." >&2
   exit 1
 fi
 staged="$(printf '%s\n' "$staged" | sed '$d')"
