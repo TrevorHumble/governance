@@ -4,11 +4,9 @@
 // a doc-only commit (every staged path ending .md/.markdown) is exempt.
 // Launcher resolution: see tests/ps-launcher.js.
 //
-// The fixture repo receives BOTH .githooks/commit-msg AND tools/issue-core.ps1:
-// the hook resolves the latter relative to `git rev-parse --show-toplevel`
-// (the fixture repo, once core.hooksPath points at its own .githooks).
-// Copying only the hook leaves that lookup empty, and the hook fails closed
-// on the accept case too -- silently passing a suite that never exercised it.
+// The fixture repo receives .githooks/commit-msg, tools/issue-core.ps1 and the
+// tools/governance-sync-core.ps1 it loads. The hook looks for them under
+// `git rev-parse --show-toplevel`, which here is the fixture repo.
 'use strict';
 
 const { spawnSync } = require('child_process');
@@ -46,10 +44,9 @@ function makeFixture() {
   fs.chmodSync(hookDest, 0o755);
 
   fs.mkdirSync(path.join(dir, 'tools'), { recursive: true });
-  fs.copyFileSync(
-    path.join(REPO_ROOT, 'tools', 'issue-core.ps1'),
-    path.join(dir, 'tools', 'issue-core.ps1')
-  );
+  for (const f of ['issue-core.ps1', 'governance-sync-core.ps1']) {
+    fs.copyFileSync(path.join(REPO_ROOT, 'tools', f), path.join(dir, 'tools', f));
+  }
 
   // A first, unrelated doc-only commit so every case below has an existing
   // HEAD to build on, keeping each case's diff to just what it stages.
@@ -89,7 +86,7 @@ maybeDescribe('.githooks/commit-msg', () => {
   it('blocks a code commit whose message names no issue', () => {
     const res = tryCommit(dir, { 'app.js': 'console.log(1);\n' }, 'add app');
     expect(res.status).not.toBe(0);
-    expect(`${res.stdout}${res.stderr}`).toContain('BLOCKED');
+    expect(res.stderr).toContain('names no issue');
   });
 
   it('accepts a code commit whose message carries an inline (#N) issue reference', () => {
@@ -123,7 +120,7 @@ maybeDescribe('.githooks/commit-msg', () => {
   it('blocks a code file staged under docs/ even with no other files -- folder location does not exempt it', () => {
     const res = tryCommit(dir, { 'docs/evil.ps1': 'Write-Output 1\n' }, 'sneak in a script');
     expect(res.status).not.toBe(0);
-    expect(`${res.stdout}${res.stderr}`).toContain('BLOCKED');
+    expect(res.stderr).toContain('names no issue');
   });
 
   it('blocks a mixed commit (one .md + one code file) with no issue reference -- any non-doc path makes it CODE', () => {
@@ -133,7 +130,7 @@ maybeDescribe('.githooks/commit-msg', () => {
       'app plus notes'
     );
     expect(res.status).not.toBe(0);
-    expect(`${res.stdout}${res.stderr}`).toContain('BLOCKED');
+    expect(res.stderr).toContain('names no issue');
   });
 
   it('accepts a code commit with no inline issue reference when the branch name carries issue-N', () => {
@@ -141,20 +138,73 @@ maybeDescribe('.githooks/commit-msg', () => {
     expect(res.status).toBe(0);
   });
 
-  // Test-StagedHasCode now reads git's output as raw UTF-8 bytes instead of
-  // through PowerShell's own console-encoding native capture (see
-  // DESIGN.md § "NUL-safe git output: one home"). A staged path with a space
-  // or a non-ASCII character must still be classified CODE, and blocked with
-  // no issue reference, under the new reader.
+  it('accepts an empty commit, which stages nothing on purpose', () => {
+    const res = spawnSync('git', ['commit', '-q', '--allow-empty', '-m', 'start again'], {
+      cwd: dir,
+      encoding: 'utf8',
+    });
+    expect(res.status).toBe(0);
+  });
+
+  // `git commit` stops on a bad index before it runs any hook, so git runs the hook alone here.
+  // The message names an issue, which would let a code commit through.
+  it('blocks when git cannot read the staged files, even if the message names an issue', () => {
+    writeFile(dir, 'bad-index', 'garbage');
+    writeFile(dir, 'message', 'add app (#1)\n');
+    const res = spawnSync('git', ['hook', 'run', 'commit-msg', '--', 'message'], {
+      cwd: dir,
+      encoding: 'utf8',
+      env: { ...process.env, GIT_INDEX_FILE: path.join(dir, 'bad-index') },
+    });
+    expect(res.status).not.toBe(0);
+    expect(res.stderr).toContain('commit-msg (BLOCKED): could not read the staged files');
+  });
+
+  it('blocks when the script that reads git is missing, even if the message names an issue', () => {
+    fs.rmSync(path.join(dir, 'tools', 'governance-sync-core.ps1'));
+    const res = tryCommit(dir, { 'app.js': 'console.log(1);\n' }, 'add app (#1)');
+    expect(res.status).not.toBe(0);
+    expect(res.stderr).toContain('could not read the staged files');
+  });
+
+  it('works in a repo whose folder name holds an apostrophe', () => {
+    const odd = `${dir}-o'brien`;
+    fs.renameSync(dir, odd);
+    dir = odd;
+    const code = { 'app.js': 'console.log(1);\n' };
+    expect(tryCommit(dir, code, 'add app').stderr).toContain('names no issue');
+    expect(tryCommit(dir, code, 'add app (#1)').status).toBe(0);
+  });
+
+  it('takes a branch name as text, whatever quotes it holds, and never runs it', () => {
+    const names = [
+      "feat/it's-mine",
+      "x';mkdir('ran-straight');'z",
+      'x\u2019;mkdir(\u2019ran-curly\u2019);\u2019z',
+    ];
+    names.forEach((name, i) => {
+      const res = tryCommit(dir, { [`${i}.js`]: `${i}\n` }, 'add it (#1)', name);
+      expect(res.stderr).not.toContain('BLOCKED');
+      expect(res.status).toBe(0);
+    });
+    expect(fs.readdirSync(dir).filter((f) => f.startsWith('ran-'))).toEqual([]);
+  });
+
+  it('reads the issue from a message that holds a curly apostrophe', () => {
+    const res = tryCommit(dir, { 'app.js': '1\n' }, 'Don\u2019t drop the path (#1)');
+    expect(res.status).toBe(0);
+  });
+
+  // Names a careless read of git breaks. design/253-one-git-reader.md says how both hooks read.
   it('blocks a code commit whose only staged file name contains a space, with no issue reference', () => {
     const res = tryCommit(dir, { 'my app.js': 'console.log(1);\n' }, 'add app');
     expect(res.status).not.toBe(0);
-    expect(`${res.stdout}${res.stderr}`).toContain('BLOCKED');
+    expect(res.stderr).toContain('names no issue');
   });
 
   it('blocks a code commit whose only staged file name contains a non-ASCII character, with no issue reference', () => {
     const res = tryCommit(dir, { 'app-éclair.js': 'console.log(1);\n' }, 'add app');
     expect(res.status).not.toBe(0);
-    expect(`${res.stdout}${res.stderr}`).toContain('BLOCKED');
+    expect(res.stderr).toContain('names no issue');
   });
 });

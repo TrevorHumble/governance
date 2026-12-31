@@ -186,6 +186,7 @@ function Get-IssueTitle([string]$repo, [string]$number) {
     $info.UseShellExecute = $false; $info.RedirectStandardOutput = $true; $info.RedirectStandardError = $true
     $proc = [System.Diagnostics.Process]::Start($info)
     $out = $proc.StandardOutput.ReadToEndAsync()
+    [void]$proc.StandardError.ReadToEndAsync()  # or gh hangs once its errors fill the pipe
     if (-not $proc.WaitForExit(5000)) { try { $proc.Kill() } catch { }; return '' }
     if ($proc.ExitCode -ne 0) { return '' }
     return ($out.Result -replace '\s+', ' ').Trim()

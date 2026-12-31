@@ -315,7 +315,7 @@ maybeDescribe('Get-UnacknowledgedDivergent raw return value (issue #15 CI red)',
 //
 // Why this extracts the function's source instead of dot-sourcing WRAPPER_SCRIPT:
 // DESIGN.md at the governance-v1 tag. It also dot-sources CORE_SCRIPT ahead of
-// the extracted text so Invoke-GitCaptureRaw, which the function now calls, is
+// the extracted text so Get-GitPathList, which the function calls, is
 // defined.
 
 function runGetChildTrackedFiles(childTreeRoot) {
@@ -325,7 +325,7 @@ function runGetChildTrackedFiles(childTreeRoot) {
     throw new Error('Get-ChildTrackedFiles definition not found in ' + WRAPPER_SCRIPT);
   }
   const functionSource = match[0];
-  // Get-ChildTrackedFiles now calls Invoke-GitCaptureRaw, so the extracted text
+  // Get-ChildTrackedFiles calls Get-GitPathList, so the extracted text
   // needs that helper defined.
   // Dot-sourcing CORE_SCRIPT only defines its functions and runs nothing at
   // the top level, so it gives it that one dependency without dot-sourcing

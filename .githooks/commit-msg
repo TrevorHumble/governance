@@ -23,6 +23,10 @@ set -e
 
 msg_file="$1"
 root="$(git rev-parse --show-toplevel)"
+branch="$(git symbolic-ref --short HEAD 2>/dev/null)" || branch=""
+# PowerShell reads these from the environment. In the text of a command, a quote in a branch name
+# or a folder would end the string, and the rest of the name would run.
+export HOOK_ROOT="$root" HOOK_BRANCH="$branch" HOOK_MSG_FILE="$msg_file"
 
 # Require a PowerShell launcher before classification: classification itself calls into PS.
 _ps="$(command -v powershell 2>/dev/null || command -v pwsh 2>/dev/null)" || _ps=""
@@ -31,29 +35,32 @@ if [ -z "$_ps" ]; then
   exit 1
 fi
 
-# Classify staged paths via PowerShell (NUL-safe).
-# Anything not explicitly DOC (CODE, empty output, or PS error) -> enforce. Fail-closed.
-is_code="$("$_ps" -NoProfile -ExecutionPolicy Bypass -Command ". '$root/tools/issue-core.ps1'; if (Test-StagedHasCode) { 'CODE' } else { 'DOC' }" 2>/dev/null)" || is_code=""
+# Classify staged paths via PowerShell (NUL-safe). It answers CODE or DOC. Any other answer means
+# the staged files were not read, and blocks below.
+is_code="$("$_ps" -NoProfile -ExecutionPolicy Bypass -Command '. "$env:HOOK_ROOT/tools/issue-core.ps1"; if (Test-StagedHasCode) { "CODE" } else { "DOC" }' 2>/dev/null)" || is_code=""
 is_code="$(printf '%s' "$is_code" | tr -d '[:space:]')"
 # A reminder on every commit. It never changes the exit code.
 echo "commit-msg: noticed anything? Find the cause and fix it, or ask the owner now." >&2
 if [ "$is_code" = "DOC" ]; then
   exit 0
 fi
+if [ "$is_code" != "CODE" ]; then
+  echo "commit-msg (BLOCKED): could not read the staged files, because git or tools/issue-core.ps1 failed. Failing closed." >&2
+  exit 1
+fi
 
 # CODE commit: read the commit message, resolve an issue number.
-msg="$(cat "$msg_file")"
-branch="$(git symbolic-ref --short HEAD 2>/dev/null)" || branch=""
-
-issue_num="$("$_ps" -NoProfile -ExecutionPolicy Bypass -Command "
-  . '$root/tools/issue-core.ps1'
-  \$n = Resolve-IssueNumber -Message '$( echo "$msg" | sed "s/'/\\''/g" )' -Branch '$branch'
-  Write-Output \$n
-" 2>/dev/null)" || issue_num="0"
+issue_num="$("$_ps" -NoProfile -ExecutionPolicy Bypass -Command '
+  . "$env:HOOK_ROOT/tools/issue-core.ps1"
+  $msg = Get-Content -LiteralPath $env:HOOK_MSG_FILE -Raw -Encoding UTF8
+  Resolve-IssueNumber -Message $msg -Branch $env:HOOK_BRANCH
+' 2>/dev/null)" || issue_num="0"
 
 issue_num="$(echo "$issue_num" | tr -d '[:space:]')"
+# Only a whole number above 0 passes.
+case "$issue_num" in *[!0-9]*) issue_num=0 ;; esac
 
-if [ -z "$issue_num" ] || [ "$issue_num" -eq 0 ] 2>/dev/null; then
+if [ -z "$issue_num" ] || [ "$issue_num" -eq 0 ]; then
   echo "commit-msg (BLOCKED): commit changes code but names no issue." >&2
   echo "  Add (#N) or 'Closes #N' to the message, or use a branch named feat/issue-N." >&2
   echo "  Doc-only commits (*.md / *.markdown) are exempt; a code file under docs/ is still CODE." >&2

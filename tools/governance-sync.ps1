@@ -298,39 +298,19 @@ function Invoke-SupersededSyncSweep {
 }
 
 # Get-ChildTrackedFiles -- $ChildTreeRoot's tracked files (git ls-files),
-# repo-relative and forward-slashed already (git's own form), NUL-split so a
-# path holding a newline, a carriage return, or a trailing space is read back
-# exactly as git recorded it, never re-split or rejoined by whitespace (the
-# byte guarantee this actually gives: DESIGN.md at the governance-v1 tag).
-# Feeds issue #53's additive-manifest
+# repo-relative and with forward slashes, as Get-GitPathList
+# (tools/governance-sync-core.ps1) reads them. Feeds issue #53's additive-manifest
 # exception (Test-IsAdditiveManifestDiff in tools/governance-sync-core.ps1):
 # $null on any git failure, so that exception fails closed to structure
 # rather than risk a collision check against an incomplete list.
-#
-# Calls Invoke-GitCaptureRaw (tools/governance-sync-core.ps1, dot-sourced
-# above; the shared home). Invoke-GitCaptureRaw itself does not catch, so
-# this function's own try/catch is what turns a genuine PowerShell error
-# into this function's own $null contract.
 function Get-ChildTrackedFiles {
   param(
     [Parameter(Mandatory = $true)] [string]$ChildTreeRoot
   )
   try {
-    $capture = Invoke-GitCaptureRaw -ArgumentList @('ls-files', '-z') -WorkingDirectory $ChildTreeRoot
-    if ($capture.ExitCode -ne 0) {
-      return $null
-    }
-    $z = $capture.Output
-    # Cuts at the last NUL rather than splitting on NUL and filtering blanks:
-    # the naive approach loses on Linux (DESIGN.md at the governance-v1 tag).
-    $lastNul = $z.LastIndexOf([char]0)
-    if ($lastNul -lt 0) {
-      # The leading comma: see Get-UnacknowledgedDivergent's comment in
-      # tools/governance-sync-core.ps1 for why a bare `return @(...)` would
-      # unroll a zero-file result back to $null at the caller.
-      return ,@()
-    }
-    return ,@($z.Substring(0, $lastNul) -split "`0")
+    $paths = Get-GitPathList -ArgumentList @('ls-files', '-z') -WorkingDirectory $ChildTreeRoot
+    # The comma keeps an empty list an array, which $null must not stand for.
+    return ,$paths
   } catch {
     return $null
   }

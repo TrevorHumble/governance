@@ -1,8 +1,8 @@
 // tests/pre-commit.test.js
 // Vitest tests for .githooks/pre-commit: the parent-owned-path wall.
 // Fixture composition: see makeFixture below. Launcher resolution: see
-// tests/ps-launcher.js. The vacuous-fixture trap this suite guards against
-// is recorded at tests/commit-msg.test.js's header.
+// tests/ps-launcher.js. The hook also blocks when a script it needs is missing,
+// so a case that expects a block must check the message, not only the exit code.
 //
 // Each case WRITES its own repo-profile.json rather than copying this
 // repo's own: this repo declares "governanceHome": "self", which would make
@@ -53,8 +53,8 @@ function writeFile(dir, rel, content) {
 // value can't express; omitTools/brokenTools drive the scan-failure cases.
 function makeFixture(opts) {
   opts = opts || {};
-  // The apostrophe here is load-bearing: it is what makes a broken sq() in
-  // .githooks/pre-commit fail this suite. Do not tidy it away.
+  // Keep the apostrophe, here and in the QUOTED_ names below. With it, this suite fails if
+  // the hook ever puts a folder or branch name into the text of a PowerShell command.
   const dir = registerDir(fs.mkdtempSync(path.join(os.tmpdir(), "pre-commit-fixture-o'brien-")));
   git(dir, ['init', '-q']);
   git(dir, ['config', 'user.name', 'test']);
@@ -171,21 +171,10 @@ function runGetStagedParentOwnedPathNulJoined(dir) {
 const NON_SELF_PROFILE = { governanceHome: 'https://governance.invalid/parent.git', syncIssue: 1 };
 const SELF_PROFILE = { governanceHome: 'self' };
 
-// QUOTED_PATH carries an apostrophe and a space. It never reaches sq(): the
-// hook reads staged paths inside PowerShell via git diff, not by embedding
-// them in a command string; this constant exists only to prove the
-// rejection message names such a path correctly.
 const QUOTED_PATH = "pipeline/it's a test.md";
 
-// QUOTED_BRANCH carries an apostrophe and does reach sq(), on a reject
-// case where every branch a broken sq() can take still leaves it blocked.
 const QUOTED_BRANCH = "feat/it's-mine";
 
-// QUOTED_SYNC_BRANCH is the branch half of the accept path's escaping
-// coverage: an explicit constant embedded in a PowerShell literal. A
-// broken sq() unterminates that literal, so this case blocks instead of
-// passing. The fixture root (see makeFixture) carries the other half,
-// derived rather than explicit, covering the repo root and profile path.
 const QUOTED_SYNC_BRANCH = "issue-7-governance-sync-abc1234-o'brien";
 
 const maybeDescribe = launcherMissing
@@ -238,8 +227,6 @@ maybeDescribe('.githooks/pre-commit', () => {
 
   // Row 6: repo-profile.json present but unparseable: blocked, naming it,
   // never collapsed into the absent case.
-  // This row alone can't tell a malformed profile apart from a broken
-  // sq(): the fixture root's apostrophe makes both produce this message.
   it('blocks and names repo-profile.json when present but unparseable', () => {
     const dir = makeFixture({ manifest: 'real', profileRaw: '{ this is not json' });
     const res = tryCommit(dir, { 'pipeline/PIPELINE.md': 'edit\n' }, 'feat/whatever');
@@ -355,11 +342,44 @@ maybeDescribe('.githooks/pre-commit', () => {
     expect(out).toContain('BLOCKED');
   });
 
-  // Get-StagedParentOwnedPath now reads git's output as raw UTF-8 bytes
-  // instead of through PowerShell's own console-encoding native capture
-  // (see DESIGN.md § "NUL-safe git output: one home"). A parent-owned path
-  // with a space or a non-ASCII character must still be detected and named
-  // under the new reader.
+  it('accepts an empty commit, which stages nothing on purpose', () => {
+    const dir = makeFixture({ manifest: 'real', profile: NON_SELF_PROFILE });
+    const res = spawnSync('git', ['commit', '-q', '--allow-empty', '-m', 'start again'], {
+      cwd: dir,
+      encoding: 'utf8',
+    });
+    expect(res.status).toBe(0);
+  });
+
+  // `git commit` stops on a bad index before it runs any hook, so git runs the hook alone here.
+  it('blocks when git cannot read the staged files', () => {
+    const dir = makeFixture({ manifest: 'real', profile: NON_SELF_PROFILE });
+    writeFile(dir, 'bad-index', 'garbage');
+    const res = spawnSync('git', ['hook', 'run', 'pre-commit'], {
+      cwd: dir,
+      encoding: 'utf8',
+      env: { ...process.env, GIT_INDEX_FILE: path.join(dir, 'bad-index') },
+    });
+    expect(res.status).not.toBe(0);
+    expect(res.stderr).toContain('ownership scan did not complete');
+  });
+
+  it('takes a branch name as text, whatever quotes it holds, and never runs it', () => {
+    const dir = makeFixture({ manifest: 'real', profile: NON_SELF_PROFILE });
+    const names = [
+      "feat/it's-mine",
+      "x';mkdir('ran-straight');'z",
+      'x\u2019;mkdir(\u2019ran-curly\u2019);\u2019z',
+    ];
+    names.forEach((name, i) => {
+      const res = tryCommit(dir, { [`${i}.js`]: `${i}\n` }, name);
+      expect(res.stderr).not.toContain('BLOCKED');
+      expect(res.status).toBe(0);
+    });
+    expect(fs.readdirSync(dir).filter((f) => f.startsWith('ran-'))).toEqual([]);
+  });
+
+  // Names a careless read of git breaks. design/253-one-git-reader.md says how both hooks read.
   it('blocks and names a parent-owned path whose name contains a space', () => {
     const dir = makeFixture({ manifest: 'real', profile: NON_SELF_PROFILE });
     const res = tryCommit(dir, { 'pipeline/new rule.md': 'edit\n' }, 'feat/whatever');

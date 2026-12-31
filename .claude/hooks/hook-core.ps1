@@ -174,6 +174,7 @@ function Invoke-Gh([string]$ghArgs, [int]$ms) {
   $info.RedirectStandardError = $true
   $proc = [System.Diagnostics.Process]::Start($info)
   $out = $proc.StandardOutput.ReadToEndAsync()
+  [void]$proc.StandardError.ReadToEndAsync()  # or gh hangs once its errors fill the pipe
   if (-not $proc.WaitForExit([Math]::Max(0, $ms))) { try { $proc.Kill() } catch { }; return $null }
   if ($proc.ExitCode -ne 0) { return $null }
   return , @($out.Result -split "`r?`n" | ForEach-Object { $_.Trim() })
