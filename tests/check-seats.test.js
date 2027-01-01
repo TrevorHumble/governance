@@ -20,7 +20,7 @@ const seat = (model, effort = 'medium', extra = {}) => ({
   ...extra,
 });
 
-// Every role on a legal model: opus reviews issues and code, sonnet reviews docs, fable referees. The owner picks the session's model.
+// Every role on a legal model: opus reviews issues and code, sonnet reviews docs, fable referees, opus advises. The owner picks the session's model.
 function valid() {
   return {
     roles: {
@@ -41,6 +41,7 @@ function valid() {
         skills: ['reviewing-design'],
       }),
       referee: seat('claude-fable-5-1', 'medium', { agent: 'reviewer', skills: ['refereeing'] }),
+      advisor: seat('claude-opus-5-5', 'medium', { agent: 'advisor', skills: [] }),
     },
     awards: {
       hard: {
@@ -86,13 +87,14 @@ describe('a valid file', () => {
 });
 
 describe('required roles', () => {
-  it('names every one of the five', () => {
+  it('names every one of the required roles', () => {
     expect(REQUIRED_ROLES).toEqual([
       'issue-reviewer',
       'code-reviewer',
       'docs-reviewer',
       'steady-reviewer',
       'referee',
+      'advisor',
     ]);
   });
 
@@ -106,12 +108,17 @@ describe('required roles', () => {
     expect(p).toEqual(['required role "steady-reviewer" has no seat']);
   });
 
+  it('fails a seats file with no advisor seat, and names it', () => {
+    const p = problems((s) => delete s.roles.advisor);
+    expect(p).toEqual(['required role "advisor" has no seat']);
+  });
+
   it('fails a missing role and names it', () => {
     const p = problems((s) => delete s.roles.referee);
     expect(p).toEqual(['required role "referee" has no seat']);
   });
 
-  it('fails a role outside the four (a typo)', () => {
+  it('fails a role outside the required ones (a typo)', () => {
     const p = problems((s) => {
       s.roles['issue-reviewr'] = s.roles['issue-reviewer'];
       delete s.roles['issue-reviewer'];
@@ -317,7 +324,7 @@ describe('a malformed file', () => {
 // The files valid() points at: one agent file per agent, one skill folder per skill.
 const TRACKED = [
   '.claude/agents/reviewer.md',
-  '.claude/agents/reviewer.md',
+  '.claude/agents/advisor.md',
   '.claude/skills/reviewing-issues/SKILL.md',
   '.claude/skills/reviewing-prs/SKILL.md',
   '.claude/skills/reviewing-architecture/SKILL.md',
@@ -608,7 +615,7 @@ describe('run output', () => {
   it('prints ok and exits 0 for a valid file with no base', () => {
     const r = run(valid());
     expect(r.exitCode).toBe(0);
-    expect(r.lines).toEqual(['check-seats: ok, 5 roles and 1 award(s) hold every rule']);
+    expect(r.lines).toEqual(['check-seats: ok, 6 roles and 1 award(s) hold every rule']);
   });
 
   it('prints each failure and exits 1', () => {
@@ -621,7 +628,7 @@ describe('run output', () => {
     const r = runBase(base((s) => (s.roles['issue-reviewer'].model = 'claude-sonnet-5-6')));
     expect(r.exitCode).toBe(0);
     expect(r.lines).toEqual([
-      'check-seats: ok, 5 roles and 1 award(s) hold every rule',
+      'check-seats: ok, 6 roles and 1 award(s) hold every rule',
       'check-seats: configuration lane (model swap) against origin/v2: only provider, model, and effort values change',
       '  Seat            Field  Before           After',
       '  issue-reviewer  model  claude-opus-5-5  claude-sonnet-5-6',
@@ -831,7 +838,7 @@ describe('the CLI on temp git repos', () => {
   it('validates only, with no verdict, when no base applies (a push)', () => {
     const r = main({ root: dir, argv: [], env: { GITHUB_EVENT_NAME: 'push' } });
     expect(r).toEqual({
-      lines: ['check-seats: ok, 5 roles and 1 award(s) hold every rule'],
+      lines: ['check-seats: ok, 6 roles and 1 award(s) hold every rule'],
       exitCode: 0,
     });
   });
@@ -943,7 +950,7 @@ describe('the shipped seats.json', () => {
         .filter((f) => f && isSharedPath(f, manifest.sharedPaths))
         .map((f) => ({ path: f, text: fs.readFileSync(path.join(root, f), 'utf8') })),
     });
-    expect(r.lines).toEqual(['check-seats: ok, 5 roles and 1 award(s) hold every rule']);
+    expect(r.lines).toEqual(['check-seats: ok, 6 roles and 1 award(s) hold every rule']);
   });
 
   it('lists the reviewing skills under the code, docs and steady reviewers, the others under their roles', () => {
@@ -960,6 +967,14 @@ describe('the shipped seats.json', () => {
     expect(shipped.roles['issue-reviewer'].skills).toEqual(['reviewing-issues']);
     expect(shipped.roles.referee.skills).toEqual(['refereeing']);
     expect(shipped.roles.orchestrator).toBeUndefined();
+  });
+
+  it('gives the advisor its own read-only agent, and no hard award', () => {
+    expect(shipped.roles.advisor.agent).toBe('advisor');
+    expect(shipped.roles.advisor.skills).toEqual([]);
+    expect(Object.keys(shipped.awards.hard)).not.toContain('advisor');
+    const file = path.join(__dirname, '..', '.claude/agents/advisor.md');
+    expect(fs.readFileSync(file, 'utf8')).toMatch(/^tools: Read, Grep, Glob\r?$/m);
   });
 
   it('keeps docs, design, skill and security review on their own seats on a hard run', () => {

@@ -1,5 +1,5 @@
-# spawn-check: a PreToolUse hook on Agent. It denies a spawn whose model or effort differs from its
-# seat in seats.json. The seat comes from a role tag that starts the spawn's description: [<role>],
+# spawn-check: a PreToolUse hook on Agent. It denies a spawn whose model, effort or agent type differs
+# from its seat in seats.json. The seat comes from a role tag that starts the spawn's description: [<role>],
 # or [<role> hard] for the hard award. It denies a missing or unknown tag rather than guess.
 # For a role with a hard award, it denies a spawn that names no issue (one with no issue of its
 # own names #0, which is never read), and an untagged spawn naming an issue that carries the hard
@@ -184,6 +184,12 @@ try {
   if ($model -ne $alias -or $passed -ne $effort.ToLowerInvariant()) {
     Write-Deny @('wrong-seat') @{ tag = $label; alias = $alias; effort = $effort
       model = $(if ($model) { $model } else { 'none' }); passed = $(if ($passed) { $passed } else { 'none' }) }
+    exit 0
+  }
+  # A seat's tools come from its agent file, so another agent type would bring tools it must not have.
+  $type = $payload.tool_input.subagent_type
+  if ($seats.roles.$role.agent -and ($type -isnot [string] -or $type -cne $seats.roles.$role.agent)) {
+    Write-Deny @('wrong-agent') @{ tag = $label; agent = $seats.roles.$role.agent }
   }
   exit 0
 } catch {
