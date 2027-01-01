@@ -21,7 +21,7 @@
   "dataClass": "public",
   "governanceHome": "self",
   "budget": {
-    "total": 20000,
+    "total": 20500,
     "reviewer": 6000,
     "notCounted": [
       "BUILDLOG.md",
