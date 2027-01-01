@@ -14,7 +14,7 @@ Agents pass the first test and fail the second. Short and useless is the common 
 
 ## What goes in
 
-Open with one line: `Moved up: no.` or `Moved up: yes, <why>`. The why is the part of the hard test that applied (`pipeline/PIPELINE.md`), at the start or mid-run. Every report carries it.
+Open with one line: `Moved up: no.` or `Moved up: yes, <why>`. The why is the part of the hard test that applied (`pipeline/PIPELINE.md`), at the start or mid-run. Every report carries it. If the run called the advisor, the next line is `Advisor: <calls>, <helped or not>.`
 
 The PR body holds every decision line. The report is two paragraphs or less, in plain words, and says nothing twice.
 

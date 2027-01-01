@@ -12,6 +12,7 @@ const REQUIRED_ROLES = [
   'docs-reviewer',
   'steady-reviewer',
   'referee',
+  'advisor',
 ];
 const SEAT_FIELDS = ['provider', 'model', 'effort'];
 // The one award: it moves up the seats it names, for hard work.

@@ -1,6 +1,6 @@
 // tests/spawn-check.test.js
-// Tests for .claude/hooks/spawn-check.ps1: a PreToolUse deny on Agent when the spawn's model or
-// effort differs from its seat in seats.json, read from the role tag that starts the description.
+// Tests for .claude/hooks/spawn-check.ps1: a PreToolUse deny on Agent when the spawn's model,
+// effort or agent type differs from its seat in seats.json, read from the role tag that starts the description.
 'use strict';
 
 const { spawnSync } = require('child_process');
@@ -66,6 +66,12 @@ function run(input, { env = true, project = root, script = SCRIPT } = {}) {
   return out === '' ? null : JSON.parse(out).hookSpecificOutput;
 }
 
+// The agent type defaults to the tagged seat's own, as a real spawn passes it.
+const seatAgent = (description) => {
+  const role = /^\[([\w-]+)/.exec(description ?? '')?.[1];
+  return (SEATS.roles[role] ?? REAL_SEATS.roles[role])?.agent ?? 'general-purpose';
+};
+
 const spawn = (description, model, effort, extra = {}, toolExtra = {}) => ({
   hook_event_name: 'PreToolUse',
   tool_name: 'Agent',
@@ -73,7 +79,7 @@ const spawn = (description, model, effort, extra = {}, toolExtra = {}) => ({
     description,
     model,
     effort,
-    subagent_type: 'general-purpose',
+    subagent_type: seatAgent(description),
     prompt: 'Go.',
     run_in_background: false,
     ...toolExtra,
@@ -169,6 +175,56 @@ for (const role of NO_AWARD) {
 
 it('finds the docs and steady seats among the seats with no award', () => {
   expect(NO_AWARD).toEqual(expect.arrayContaining(['docs-reviewer', 'steady-reviewer']));
+});
+
+maybeDescribe('.claude/hooks/spawn-check.ps1: the advisor seat', () => {
+  const own = REAL_SEATS.roles.advisor;
+  const family = own.model.split('-')[1];
+  const advise = (model, more = {}) =>
+    spawn('[advisor] stuck on #77', model, own.effort, {}, { run_in_background: true, ...more });
+  let real;
+
+  beforeEach(() => {
+    real = fs.mkdtempSync(path.join(os.tmpdir(), 'spawn-check-advisor-'));
+    fs.writeFileSync(path.join(real, 'seats.json'), JSON.stringify(REAL_SEATS));
+  });
+  afterEach(() => fs.rmSync(real, { recursive: true, force: true }));
+
+  it('allows its seat, in the background too', () => {
+    expect(run(advise(family), { project: real })).toBeNull();
+  });
+
+  it('denies another model, and names the right one', () => {
+    const other = CLAUDE_FAMILIES.find((f) => f !== family);
+    const res = run(advise(other), { project: real });
+    expect(res.permissionDecision).toBe('deny');
+    expect(res.permissionDecisionReason).toContain(
+      `The advisor seat is model ${family}, effort ${own.effort}.`
+    );
+  });
+
+  it('holds a reviewer seat to its agent type too', () => {
+    const input = spawn(
+      '[code-reviewer] review #0',
+      'opus',
+      'medium',
+      {},
+      {
+        subagent_type: 'general-purpose',
+      }
+    );
+    const res = run(input);
+    expect(res.permissionDecision).toBe('deny');
+    expect(res.permissionDecisionReason).toContain('subagent_type reviewer');
+  });
+
+  it('denies another agent type or none, since read-only comes from the agent file', () => {
+    for (const type of ['general-purpose', undefined, ['advisor'], 'Advisor']) {
+      const res = run(advise(family, { subagent_type: type }), { project: real });
+      expect(res.permissionDecision).toBe('deny');
+      expect(res.permissionDecisionReason).toContain('subagent_type advisor');
+    }
+  });
 });
 
 maybeDescribe('.claude/hooks/spawn-check.ps1: a spawn that differs from its seat', () => {
@@ -355,11 +411,12 @@ maybeDescribe('.claude/hooks/spawn-check.ps1: reviewers spawn in the foreground'
           },
         })
       );
-      const bg = (d) => spawn(d, 'opus', 'medium', {}, { run_in_background: true });
-      expect(run(bg('[auditor] check'), { project: own, env: true }).permissionDecision).toBe(
-        'deny'
-      );
-      expect(run(bg('[referee] check'), { project: own, env: true })).toBeNull();
+      const bg = (d, type) =>
+        spawn(d, 'opus', 'medium', {}, { run_in_background: true, subagent_type: type });
+      expect(
+        run(bg('[auditor] check', 'reviewer'), { project: own, env: true }).permissionDecision
+      ).toBe('deny');
+      expect(run(bg('[referee] check', 'referee'), { project: own, env: true })).toBeNull();
     } finally {
       fs.rmSync(own, { recursive: true, force: true });
     }

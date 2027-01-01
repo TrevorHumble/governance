@@ -41,6 +41,7 @@ no-issue-named: Name this {role} spawn's issue as #<N>, or #0 if it has none.
 hard-unread: The labels of the issues this spawn names could not be read. Drop any #N that is not an issue and try again; tag it [{role} hard] only if the run is hard.
 foreground: Spawn reviewers with run_in_background false; several in one message still run in parallel.
 wrong-seat: The {tag} seat is model {alias}, effort {effort}. You passed model {model}, effort {passed}.
+wrong-agent: Start the {tag} seat with subagent_type {agent}.
 unreadable: The spawn input was unreadable. Try again.
 no-issue: Name the one issue as #<N>, or <owner>/<name>#<N>, in the description.
 not-approved: Issue #{number} is not approved{why}. It needs the owner's approve first (pipeline/steps/05-hand-off.md).
